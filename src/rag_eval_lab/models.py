@@ -10,3 +10,10 @@ class Chunk(BaseModel):
     doc_id: str  # page path relative to docs/en/docs, e.g. "tutorial/body.md"
     anchors: tuple[str, ...]  # heading anchors of the sections the chunk covers
     text: str
+
+
+class ScoredChunk(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    chunk: Chunk
+    score: float  # comparable only within one retriever's results
