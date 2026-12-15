@@ -1,12 +1,7 @@
-import re
-
 import pytest
+from fakes import word_spans as _word_spans
 
 from rag_eval_lab.ingest.chunking import TokenSpans
-
-
-def _word_spans(text: str) -> list[tuple[int, int]]:
-    return [(match.start(), match.end()) for match in re.finditer(r"\S+", text)]
 
 
 @pytest.fixture
