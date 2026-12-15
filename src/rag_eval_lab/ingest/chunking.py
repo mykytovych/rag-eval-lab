@@ -135,7 +135,7 @@ def chunk_fixed(
             for section, start, piece in zip(sections, starts, pieces, strict=True)
             if section.anchor and start < end and start + len(piece) > begin
         )
-        chunks.append(ChunkText(text[begin:end], anchors))
+        chunks.append(ChunkText(_trim(text[begin:end], token_spans, max_tokens), anchors))
     return chunks
 
 
@@ -202,7 +202,20 @@ def _fit(text: str, token_spans: TokenSpans, max_tokens: int) -> list[str]:
         return [text]
     if "\n" in text:
         return _pack(text.split("\n"), "\n", token_spans, max_tokens)
-    return [text[begin:end] for begin, end in _windows(spans, max_tokens, 0)]
+    return [_trim(text[b:e], token_spans, max_tokens) for b, e in _windows(spans, max_tokens, 0)]
+
+
+def _trim(text: str, token_spans: TokenSpans, max_tokens: int) -> str:
+    """Shorten a window cut out of a longer text until it re-tokenises into `max_tokens`.
+
+    A window that starts inside a word can tokenise into more tokens than it spanned in the
+    full text (the word's tail becomes a word of its own), so its count must be checked again.
+    """
+    spans = token_spans(text)
+    while len(spans) > max_tokens:
+        text = text[: spans[max_tokens][0]].rstrip()
+        spans = token_spans(text)
+    return text
 
 
 def _windows(spans: list[tuple[int, int]], size: int, overlap: int) -> list[tuple[int, int]]:

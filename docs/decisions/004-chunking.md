@@ -37,7 +37,10 @@ Each chunk records the heading anchors of the sections it covers.
 
 ## Consequences
 
-- No chunk is ever truncated by the embedder.
+- No chunk is ever truncated by the embedder. A window cut out by token offsets can re-tokenise
+  into more tokens than it spanned when it starts inside a word, so every such window is
+  re-counted and trimmed at a token boundary until it fits. (Found when a 510-token fixed chunk
+  became 511 tokens and the embedder refused it.)
 - The heading strategy differs from the fixed one in two ways at once (section boundaries and
   breadcrumbs), so an experiment comparing them measures the combined effect.
 - Very short sections become very short chunks; they are not merged.
