@@ -142,4 +142,4 @@ def _run_experiment(path: Path, data_dir: Path, results_dir: Path) -> None:
     )
     out = write_results(config, summarize(config, results, embedder.model_id, origin), results_dir)
     typer.echo(f"{len(results)} runs in {time.perf_counter() - started:.0f}s -> {out}")
-    typer.echo((out / "comparison.md").read_text(encoding="utf-8"))
+    typer.echo(f"table: {out / 'comparison.md'}")
