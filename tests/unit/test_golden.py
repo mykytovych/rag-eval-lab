@@ -3,7 +3,14 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from rag_eval_lab.eval.golden import Evidence, GoldenItem, GoldenSet, load_golden, validate_golden
+from rag_eval_lab.eval.golden import (
+    Fact,
+    GoldenItem,
+    GoldenSet,
+    Location,
+    load_golden,
+    validate_golden,
+)
 
 PAGES = {
     "tutorial/body.md": (
@@ -13,40 +20,39 @@ PAGES = {
 }
 
 
-def golden(*evidence: Evidence, item_id: str = "q1") -> GoldenSet:
-    return GoldenSet(
-        version="test", items=(GoldenItem(id=item_id, question="?", evidence=evidence),)
-    )
+def golden(*alternatives: Location, item_id: str = "q1") -> GoldenSet:
+    item = GoldenItem(id=item_id, question="?", evidence=(Fact(alternatives=alternatives),))
+    return GoldenSet(version="test", items=(item,))
 
 
 def test_valid_label_has_no_problems_even_across_line_breaks() -> None:
-    label = Evidence(
+    label = Location(
         doc_id="tutorial/body.md", anchor="import-basemodel", quote="you need to import `BaseModel`"
     )
     assert validate_golden(golden(label), PAGES) == []
 
 
 def test_quote_may_omit_markdown_marks() -> None:
-    label = Evidence(doc_id="tutorial/body.md", anchor="import-basemodel", quote="import BaseModel")
+    label = Location(doc_id="tutorial/body.md", anchor="import-basemodel", quote="import BaseModel")
     assert validate_golden(golden(label), PAGES) == []
 
 
 @pytest.mark.parametrize(
     ("evidence", "problem"),
     [
-        (Evidence(doc_id="missing.md", anchor="x", quote="x"), "page not in corpus"),
-        (Evidence(doc_id="tutorial/body.md", anchor="nope", quote="x"), "anchor not on page"),
+        (Location(doc_id="missing.md", anchor="x", quote="x"), "page not in corpus"),
+        (Location(doc_id="tutorial/body.md", anchor="nope", quote="x"), "anchor not on page"),
         (
-            Evidence(doc_id="tutorial/body.md", anchor="request-body", quote="import `BaseModel`"),
+            Location(doc_id="tutorial/body.md", anchor="request-body", quote="import `BaseModel`"),
             "quote not found in section",  # the quote is on the page, but in another section
         ),
         (
-            Evidence(doc_id="tutorial/body.md", anchor="request-body", quote="w " * 21),
+            Location(doc_id="tutorial/body.md", anchor="request-body", quote="w " * 21),
             "quote longer than 20 words",
         ),
     ],
 )
-def test_invalid_labels_are_reported(evidence: Evidence, problem: str) -> None:
+def test_invalid_labels_are_reported(evidence: Location, problem: str) -> None:
     problems = validate_golden(golden(evidence), PAGES)
     assert any(problem in p for p in problems), problems
 
@@ -61,7 +67,8 @@ def test_load_golden_reads_yaml_and_rejects_unknown_fields(tmp_path: Path) -> No
     path.write_text(
         "version: v0\nitems:\n  - id: q1\n    question: Why?\n"
         "  - id: q2\n    question: How?\n    evidence:\n"
-        "      - {doc_id: a.md, anchor: a, quote: text}\n",
+        "      - alternatives:\n"
+        "          - {doc_id: a.md, anchor: a, quote: text}\n",
         encoding="utf-8",
     )
     loaded = load_golden(path)
@@ -70,3 +77,15 @@ def test_load_golden_reads_yaml_and_rejects_unknown_fields(tmp_path: Path) -> No
     path.write_text("version: v0\nitems: []\nextra: 1\n", encoding="utf-8")
     with pytest.raises(ValidationError):
         load_golden(path)
+
+
+def test_a_fact_needs_at_least_one_location() -> None:
+    with pytest.raises(ValidationError):
+        Fact(alternatives=())
+
+
+def test_every_alternative_location_is_validated() -> None:
+    good = Location(doc_id="tutorial/body.md", anchor="request-body", quote="Intro text.")
+    bad = Location(doc_id="tutorial/body.md", anchor="request-body", quote="not there")
+    problems = validate_golden(golden(good, bad), PAGES)
+    assert problems == ["q1 (tutorial/body.md#request-body): quote not found in section"]

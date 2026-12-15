@@ -1,17 +1,22 @@
-"""Golden dataset: questions with evidence quotes, validated against the corpus (ADR-007)."""
+"""Golden dataset: questions with evidence quotes, validated against the corpus (ADR-007).
+
+An answerable question needs one or more facts; each fact can be found in one or more places.
+"""
 
 from collections import Counter
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from rag_eval_lab.ingest.chunking import parse_sections
 
 MAX_QUOTE_WORDS = 20
 
 
-class Evidence(BaseModel):
+class Location(BaseModel):
+    """A place in the corpus that states a fact: a short exact quote from one section."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     doc_id: str
@@ -19,12 +24,20 @@ class Evidence(BaseModel):
     quote: str
 
 
+class Fact(BaseModel):
+    """Something the answer needs. Finding any one of its locations is enough."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    alternatives: tuple[Location, ...] = Field(min_length=1)
+
+
 class GoldenItem(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: str
     question: str
-    evidence: tuple[Evidence, ...] = ()  # empty: the corpus does not answer the question
+    evidence: tuple[Fact, ...] = ()  # empty: the corpus does not answer the question
 
     @property
     def answerable(self) -> bool:
@@ -58,17 +71,17 @@ def validate_golden(golden: GoldenSet, pages: dict[str, str]) -> list[str]:
         if count > 1
     ]
     for item in golden.items:
-        for evidence in item.evidence:
-            where = f"{item.id} ({evidence.doc_id}#{evidence.anchor})"
-            if len(evidence.quote.split()) > MAX_QUOTE_WORDS:
+        for location in (loc for fact in item.evidence for loc in fact.alternatives):
+            where = f"{item.id} ({location.doc_id}#{location.anchor})"
+            if len(location.quote.split()) > MAX_QUOTE_WORDS:
                 problems.append(f"{where}: quote longer than {MAX_QUOTE_WORDS} words")
-            if evidence.doc_id not in pages:
+            if location.doc_id not in pages:
                 problems.append(f"{where}: page not in corpus")
                 continue
-            sections = {s.anchor: s for s in parse_sections(pages[evidence.doc_id])}
-            section = sections.get(evidence.anchor)
+            sections = {s.anchor: s for s in parse_sections(pages[location.doc_id])}
+            section = sections.get(location.anchor)
             if section is None:
                 problems.append(f"{where}: anchor not on page")
-            elif normalize(evidence.quote) not in normalize(f"{section.heading}\n{section.body}"):
+            elif normalize(location.quote) not in normalize(f"{section.heading}\n{section.body}"):
                 problems.append(f"{where}: quote not found in section")
     return problems

@@ -16,7 +16,7 @@ class QuestionResult:
     recall: float
     reciprocal_rank: float
     ndcg: float
-    unreachable: int  # evidence quotes that no chunk in the index contains
+    unreachable: int  # evidence locations whose quote no chunk in the index contains
     retrieved: tuple[str, ...]
 
 
@@ -45,14 +45,19 @@ def evaluate_retrieval(
     texts = [(chunk.chunk_id, chunk.doc_id, normalize(chunk.text)) for chunk in chunks]
     results = []
     for item in (item for item in items if item.answerable):
-        evidence = [
-            {
-                cid
-                for cid, doc_id, text in texts
-                if doc_id == e.doc_id and normalize(e.quote) in text
-            }
-            for e in item.evidence
+        # Chunks holding each location's quote, then per fact the union over its alternatives.
+        located = [
+            [
+                {
+                    cid
+                    for cid, doc_id, text in texts
+                    if doc_id == loc.doc_id and normalize(loc.quote) in text
+                }
+                for loc in fact.alternatives
+            ]
+            for fact in item.evidence
         ]
+        evidence = [set().union(*locations) for locations in located]
         relevant = set().union(*evidence)
         ranked = [scored.chunk.chunk_id for scored in retriever.retrieve(item.question, k)]
         results.append(
@@ -60,8 +65,10 @@ def evaluate_retrieval(
                 id=item.id,
                 recall=recall_at_k(ranked, evidence, k),
                 reciprocal_rank=reciprocal_rank(ranked, relevant, k),
-                ndcg=ndcg_at_k(ranked, relevant, k),
-                unreachable=sum(1 for chunk_ids in evidence if not chunk_ids),
+                ndcg=ndcg_at_k(ranked, evidence, k),
+                unreachable=sum(
+                    1 for locations in located for chunk_ids in locations if not chunk_ids
+                ),
                 retrieved=tuple(ranked),
             )
         )
