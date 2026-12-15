@@ -13,3 +13,8 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Downloaded corpus, model files and built indexes
+data/corpus/
+data/models/
+data/index/
