@@ -10,7 +10,8 @@ runner, cost/latency tracing, caching and a CI regression gate.
 Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
-> **Status:** stage 1 of 7: ingestion, chunking and indexing. No retrieval or answers yet.
+> **Status:** stage 2 of 7: BM25, dense and hybrid retrieval with retrieval metrics on a
+> 15-question development set. No answers yet.
 
 ## Usage
 
@@ -24,6 +25,15 @@ The first run downloads the pinned docs snapshot (about 4 MB, via git) and the e
 (about 135 MB, SHA-256 verified) into `data/`. Each configuration gets its own index in
 `data/index/<strategy>-<size>[-<overlap>]/`. Re-running is incremental: only pages whose cleaned
 text changed are re-chunked and re-embedded.
+
+Evaluate a retriever (`bm25`, `dense` or `hybrid`) on the golden set:
+
+```bash
+uv run rag-eval-lab eval --index heading-384 --retriever hybrid --k 10
+```
+
+The golden set is first validated against the corpus: every evidence quote must occur in its
+labelled section ([ADR-007](docs/decisions/007-golden-labels-and-relevance.md)).
 
 Known limitation: the reuse check compares page content and chunking settings, not the chunking
 code. After changing the chunker, delete `data/index/<name>/` to rebuild it.
