@@ -10,7 +10,23 @@ runner, cost/latency tracing, caching and a CI regression gate.
 Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
-> **Status:** stage 0 of 7: repository skeleton, tooling and CI. Nothing functional yet.
+> **Status:** stage 1 of 7: ingestion, chunking and indexing. No retrieval or answers yet.
+
+## Usage
+
+```bash
+uv sync --locked
+uv run rag-eval-lab ingest                                            # heading-aware, 384 tokens
+uv run rag-eval-lab ingest --strategy fixed --max-tokens 256 --overlap 32
+```
+
+The first run downloads the pinned docs snapshot (about 4 MB, via git) and the embedding model
+(about 135 MB, SHA-256 verified) into `data/`. Each configuration gets its own index in
+`data/index/<strategy>-<size>[-<overlap>]/`. Re-running is incremental: only pages whose cleaned
+text changed are re-chunked and re-embedded.
+
+Known limitation: the reuse check compares page content and chunking settings, not the chunking
+code. After changing the chunker, delete `data/index/<name>/` to rebuild it.
 
 ## Development
 
@@ -21,7 +37,7 @@ uv sync --locked          # install exactly what uv.lock pins, with hash checks
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
-uv run pytest
+uv run pytest             # embedder tests are skipped until the model is downloaded
 ```
 
 ## Security
@@ -35,4 +51,8 @@ Architecture decision records live in [docs/decisions](docs/decisions/).
 
 ## License
 
-Code: MIT, see [LICENSE](LICENSE). Corpus license will be recorded here in stage 1.
+- Code: MIT, see [LICENSE](LICENSE).
+- Corpus: the FastAPI documentation, MIT License, Copyright (c) 2018 Sebastián Ramírez. It is
+  downloaded at commit `37949d8` (tag `0.168.1`) and not redistributed in this repository.
+- Embedding model: [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5),
+  MIT License, downloaded at a pinned revision.
