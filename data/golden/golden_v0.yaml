@@ -1,0 +1,126 @@
+# Golden set v0: a small development set for retrieval (ADR-007).
+# Quotes are exact phrases from the cleaned pages; `*` and backticks may be omitted.
+# Comments note what each question is meant to exercise.
+version: v0
+items:
+  # exact identifier in the question: lexical retrieval should do well
+  - id: v0-q01
+    question: What does the response_model parameter do with the data my endpoint returns?
+    evidence:
+      - doc_id: tutorial/response-model.md
+        anchor: response-model-parameter
+        quote: convert and filter the output data to its type declaration
+
+  - id: v0-q02
+    question: What do I have to install before I can use TestClient?
+    evidence:
+      - doc_id: tutorial/testing.md
+        anchor: using-testclient
+        quote: To use TestClient, first install httpx.
+
+  - id: v0-q03
+    question: How do I set a maximum size for request bodies?
+    evidence:
+      - doc_id: advanced/request-body-limits.md
+        anchor: request-body-limits
+        quote: You can set max_body_size in bytes when you create your FastAPI app.
+
+  - id: v0-q04
+    question: Which package does the security tutorial use to hash passwords?
+    evidence:
+      - doc_id: tutorial/security/oauth2-jwt.md
+        anchor: install-pwdlib
+        quote: pwdlib is a great Python package to handle password hashes.
+
+  # paraphrased: few words shared with the evidence, dense retrieval should help
+  - id: v0-q05
+    question: My frontend runs on a different domain and the browser blocks calls to my API. How do I allow it?
+    evidence:
+      - doc_id: tutorial/cors.md
+        anchor: use-corsmiddleware
+        quote: You can configure it in your FastAPI application using the CORSMiddleware.
+
+  - id: v0-q06
+    question: How can I reuse the same logic in many endpoints without copying code?
+    evidence:
+      - doc_id: tutorial/dependencies/index.md
+        anchor: declare-the-dependency-in-the-dependant
+        quote: you write shared code once and FastAPI takes care of calling it for your path operations
+
+  - id: v0-q07
+    question: Why does a request to /users/me end up in my /users/{user_id} handler?
+    evidence:
+      - doc_id: tutorial/path-params.md
+        anchor: order-matters
+        quote: make sure that the path for /users/me is declared before the one for /users/{user_id}
+
+  - id: v0-q08
+    question: How do I send a notification email after returning the response, without a task queue?
+    evidence:
+      - doc_id: tutorial/background-tasks.md
+        anchor: caveat
+        quote: small background tasks (like sending an email notification), you can simply just use BackgroundTasks
+
+  # mixed wording
+  - id: v0-q09
+    question: How do I declare a request body for a POST endpoint?
+    evidence:
+      - doc_id: tutorial/body.md
+        anchor: request-body
+        quote: To declare a request body, you use Pydantic models with all their power and benefits.
+
+  - id: v0-q10
+    question: How can I make a query parameter optional?
+    evidence:
+      - doc_id: tutorial/query-params.md
+        anchor: optional-parameters
+        quote: you can declare optional query parameters, by setting their default to None
+
+  - id: v0-q11
+    question: How do I return a 404 error to the client?
+    evidence:
+      - doc_id: tutorial/handling-errors.md
+        anchor: use-httpexception
+        quote: To return HTTP responses with errors to the client you use HTTPException.
+
+  - id: v0-q12
+    question: Should I use async def or def when my database library does not support await?
+    evidence:
+      - doc_id: async.md
+        anchor: in-a-hurry
+        quote: declare your path operation functions as normally, with just def
+
+  - id: v0-q13
+    question: Should I run several Uvicorn workers inside each container when I deploy on Kubernetes?
+    evidence:
+      - doc_id: deployment/docker.md
+        anchor: replication-number-of-processes
+        quote: running a single Uvicorn process instead of using multiple Uvicorn workers
+
+  # two evidence quotes
+  - id: v0-q14
+    question: How do I load application settings from environment variables with validation?
+    evidence:
+      - doc_id: advanced/settings.md
+        anchor: pydantic-settings
+        quote: Pydantic provides a great utility to handle these settings coming from environment variables
+      - doc_id: advanced/settings.md
+        anchor: create-the-settings-object
+        quote: Import BaseSettings from Pydantic and create a sub-class, very much like with a Pydantic model.
+
+  - id: v0-q15
+    question: Why is UploadFile better than bytes for receiving uploaded files?
+    evidence:
+      - doc_id: tutorial/request-files.md
+        anchor: file-parameters-with-uploadfile
+        quote: stored in memory up to a maximum size limit, and after passing this limit it will be stored on disk
+      - doc_id: tutorial/request-files.md
+        anchor: file-parameters-with-uploadfile
+        quote: It exposes an actual Python SpooledTemporaryFile object that you can pass directly to other libraries
+
+  # not answered by the corpus: skipped by retrieval metrics, used for refusal in stage 4
+  - id: v0-u01
+    question: How do I add rate limiting to a FastAPI endpoint?
+
+  - id: v0-u02
+    question: How do I deploy a FastAPI app to Google App Engine?

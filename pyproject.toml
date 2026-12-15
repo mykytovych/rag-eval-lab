@@ -1,0 +1,76 @@
+[project]
+name = "rag-eval-lab"
+version = "0.1.0"
+description = "RAG over the FastAPI docs with a measurable evaluation harness."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "mykytovych" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "huggingface-hub>=2.7.0",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "tokenizers>=0.23.3",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+rag-eval-lab = "rag_eval_lab.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4",
+    "pip-audit>=2.10",
+    "pytest>=9.2",
+    "ruff>=0.17",
+    "types-pyyaml>=6.0.12.20261215",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # import sorting
+    "B",   # bugbear: likely bugs
+    "UP",  # pyupgrade: modern syntax
+    "SIM", # simplifications
+    "RUF", # ruff-specific checks
+    "S",   # bandit: security anti-patterns
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"] # assert is the point of a test
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime"] # ships without type information
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+xfail_strict = true
+
+[tool.uv]
+# Only resolve versions that ship wheels for the dev machine and for Linux CI/Docker.
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
