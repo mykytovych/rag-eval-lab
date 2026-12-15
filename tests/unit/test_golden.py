@@ -89,3 +89,25 @@ def test_every_alternative_location_is_validated() -> None:
     bad = Location(doc_id="tutorial/body.md", anchor="request-body", quote="not there")
     problems = validate_golden(golden(good, bad), PAGES)
     assert problems == ["q1 (tutorial/body.md#request-body): quote not found in section"]
+
+
+FACT = Fact(alternatives=(Location(doc_id="a.md", anchor="a", quote="x"),))
+
+
+@pytest.mark.parametrize(
+    ("kind", "evidence"),
+    [
+        ("unanswerable", (FACT,)),  # an unanswerable question cannot have evidence
+        ("near_miss", (FACT,)),
+        ("paraphrase", ()),  # an answerable kind needs evidence
+        ("multi_fact", (FACT,)),  # needs at least two facts
+    ],
+)
+def test_kind_must_match_the_evidence(kind: str, evidence: tuple[Fact, ...]) -> None:
+    with pytest.raises(ValidationError, match="q1"):
+        GoldenItem.model_validate({"id": "q1", "question": "?", "kind": kind, "evidence": evidence})
+
+
+def test_kinds_that_match_their_evidence_are_accepted() -> None:
+    GoldenItem(id="q1", question="?", kind="multi_fact", evidence=(FACT, FACT))
+    GoldenItem(id="q2", question="?", kind="near_miss")
