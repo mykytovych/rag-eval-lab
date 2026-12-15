@@ -6,6 +6,9 @@
 # BM25, dense and hybrid retrieval on the heading-384 and fixed-256-32 indexes.
 #
 # Quotes are exact phrases from the cleaned pages; `*` and backticks may be omitted.
+#
+# Status: drafted by the assistant, every label reviewed and accepted by the maintainer
+# on 2026-12-15.
 version: v0
 items:
   # exact identifier in the question: lexical retrieval should do well
