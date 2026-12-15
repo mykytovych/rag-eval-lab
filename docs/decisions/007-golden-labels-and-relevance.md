@@ -22,13 +22,14 @@ answer.
 
 Option c. The golden set is YAML. Each answerable question has one or more evidence items
 `{doc_id, anchor, quote}`. Loading validates that the page exists, the anchor exists on it, the
-quote occurs in that section of the cleaned page (whitespace-normalised) and is at most 20 words
-long. Questions without evidence are unanswerable: retrieval metrics skip them; they are used for
+quote occurs in that section of the cleaned page and is at most 20 words long. Matching is done
+after normalisation: whitespace is collapsed and markdown marks (`*`, backticks) are dropped, so
+quotes can be written as plain prose. Questions without evidence are unanswerable: retrieval metrics skip them; they are used for
 refusal in stage 4.
 
 Relevance and metrics, for a question with evidence quotes E and a ranked chunk list:
 
-- A chunk is relevant if it is from the evidence page and contains a quote (whitespace-normalised).
+- A chunk is relevant if it is from the evidence page and contains a quote (normalised).
   R is the set of relevant chunks in the whole index.
 - **recall@k**: share of quotes contained in at least one of the top k chunks. Counted per quote
   so that overlapping fixed-size windows that hold the same quote are not counted twice.

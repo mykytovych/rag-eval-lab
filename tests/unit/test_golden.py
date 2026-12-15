@@ -26,6 +26,11 @@ def test_valid_label_has_no_problems_even_across_line_breaks() -> None:
     assert validate_golden(golden(label), PAGES) == []
 
 
+def test_quote_may_omit_markdown_marks() -> None:
+    label = Evidence(doc_id="tutorial/body.md", anchor="import-basemodel", quote="import BaseModel")
+    assert validate_golden(golden(label), PAGES) == []
+
+
 @pytest.mark.parametrize(
     ("evidence", "problem"),
     [

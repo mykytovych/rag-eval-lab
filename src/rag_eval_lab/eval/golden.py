@@ -39,8 +39,11 @@ class GoldenSet(BaseModel):
 
 
 def normalize(text: str) -> str:
-    """Collapse all whitespace, so line breaks inside a quote do not matter."""
-    return " ".join(text.split())
+    """Drop markdown emphasis and code marks and collapse whitespace before matching quotes.
+
+    Applied to quotes and chunk texts alike, so a quote can be written as plain prose.
+    """
+    return " ".join(text.replace("*", "").replace("`", "").split())
 
 
 def load_golden(path: Path) -> GoldenSet:
