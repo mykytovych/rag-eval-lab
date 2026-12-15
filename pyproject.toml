@@ -16,6 +16,9 @@ dependencies = [
     "typer>=0.29.3",
 ]
 
+[project.scripts]
+rag-eval-lab = "rag_eval_lab.cli:app"
+
 [dependency-groups]
 dev = [
     "mypy>=2.4",
