@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from pydantic import ValidationError
 
@@ -59,6 +61,28 @@ def test_fixed_windows_share_overlap_tokens(word_spans: TokenSpans) -> None:
         ChunkText("w3 w4 w5 w6", ()),
         ChunkText("w6 w7 w8 w9", ()),
     ]
+
+
+def _piece_spans(text: str) -> list[tuple[int, int]]:
+    """A tokenizer whose pieces depend on where a word starts: 2 characters, then 3 at a time.
+
+    "abcde" is "ab" + "cde", but "cde" on its own is "cd" + "e": one token more.
+    """
+    spans = []
+    for match in re.finditer(r"\S+", text):
+        start, end = match.span()
+        spans.append((start, min(start + 2, end)))
+        spans += [(i, min(i + 3, end)) for i in range(start + 2, end, 3)]
+    return spans
+
+
+def test_fixed_windows_that_start_inside_a_word_are_trimmed_to_fit() -> None:
+    sections = parse_sections("abcde abcde")
+    # Tokens: ab, cde, ab, cde. Size 2, overlap 1 gives windows [0:2], [1:3], [2:4].
+    # [1:3] is "cde ab", which re-tokenises into cd, e, ab (3 tokens): trimmed to "cde".
+    chunks = chunk_fixed(sections, _piece_spans, max_tokens=2, overlap=1)
+    assert [c.text for c in chunks] == ["abcde", "cde", "abcde"]
+    assert all(len(_piece_spans(c.text)) <= 2 for c in chunks)
 
 
 def test_fixed_window_records_every_section_it_touches(word_spans: TokenSpans) -> None:

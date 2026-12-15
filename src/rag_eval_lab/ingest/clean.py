@@ -20,6 +20,7 @@ _JINJA_EXPRESSION = re.compile(r"\{\{.*?\}\}")
 _IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _LINK = re.compile(r"\[(?P<text>[^\]]+)\]\([^)]*\)")
 _HTML_TAG = re.compile(r"</?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?/?>")
+_HTML_COMMENT = re.compile(r"<!--.*?-->")
 _INNER_SPACES = re.compile(r"(?<=\S) {2,}")
 _MANY_BLANK_LINES = re.compile(r"\n{3,}")
 
@@ -114,4 +115,4 @@ def _clean_prose(line: str) -> str:
 
 
 def _strip_html(line: str) -> str:
-    return html.unescape(_HTML_TAG.sub("", line))
+    return html.unescape(_HTML_TAG.sub("", _HTML_COMMENT.sub("", line)))

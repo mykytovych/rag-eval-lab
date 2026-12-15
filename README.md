@@ -10,8 +10,8 @@ runner, cost/latency tracing, caching and a CI regression gate.
 Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
-> **Status:** stage 2 of 7: BM25, dense and hybrid retrieval with retrieval metrics on a
-> 15-question development set. No answers yet.
+> **Status:** stage 3 of 7: experiment runner with confidence intervals and a cross-encoder
+> reranker; the 60-question test set is being labelled. No answers yet.
 
 ## Usage
 
@@ -26,14 +26,26 @@ The first run downloads the pinned docs snapshot (about 4 MB, via git) and the e
 `data/index/<strategy>-<size>[-<overlap>]/`. Re-running is incremental: only pages whose cleaned
 text changed are re-chunked and re-embedded.
 
-Evaluate a retriever (`bm25`, `dense` or `hybrid`) on the golden set:
+Evaluate one retriever (`bm25`, `dense` or `hybrid`, optionally with `--rerank`) on a golden
+set, or a whole experiment grid from a YAML file:
 
 ```bash
-uv run rag-eval-lab eval --index heading-384 --retriever hybrid --k 10
+uv run rag-eval-lab eval --index heading-384 --retriever hybrid --rerank
+uv run rag-eval-lab eval --config experiments/stage3_dev.yaml
 ```
 
 The golden set is first validated against the corpus: every evidence quote must occur in its
-labelled section ([ADR-007](docs/decisions/007-golden-labels-and-relevance.md)).
+labelled section ([ADR-007](docs/decisions/007-golden-labels-and-relevance.md)). Every run
+reports recall@5, recall@10, MRR@10 and nDCG@10. An experiment builds missing indexes, then
+writes one JSON per run and a `comparison.md` with 95% paired bootstrap intervals to
+`results/<experiment>/` ([ADR-011](docs/decisions/011-confidence-intervals.md),
+[ADR-013](docs/decisions/013-experiment-runner.md)). The reranker
+(`cross-encoder/ms-marco-MiniLM-L6-v2`, about 91 MB) is downloaded on first use.
+
+Golden sets: `data/golden/golden_v0.yaml` is the 15-question dev set used for tuning and error
+analysis; `golden_v1.yaml` is the test set, written from a seeded random sample of sections
+(`scripts/sample_sections.py`) with alternatives found by pooling
+(`scripts/pool_candidates.py`), see [ADR-010](docs/decisions/010-golden-v1.md).
 
 Known limitation: the reuse check compares page content and chunking settings, not the chunking
 code. After changing the chunker, delete `data/index/<name>/` to rebuild it.
@@ -66,3 +78,5 @@ Architecture decision records live in [docs/decisions](docs/decisions/).
   downloaded at commit `37949d8` (tag `0.168.1`) and not redistributed in this repository.
 - Embedding model: [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5),
   MIT License, downloaded at a pinned revision.
+- Reranker: [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2),
+  Apache-2.0, downloaded at a pinned revision.

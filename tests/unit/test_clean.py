@@ -66,6 +66,10 @@ def test_html_is_stripped_from_prose_but_inner_text_kept(corpus: Path) -> None:
     assert clean_page(raw, corpus) == "UIs & docs\n"
 
 
+def test_html_comments_are_removed(corpus: Path) -> None:
+    assert clean_page("<!-- only-mkdocs -->\nText <!-- fmt:off --> here\n", corpus) == "Text here\n"
+
+
 def test_console_output_loses_colour_markup(corpus: Path) -> None:
     raw = '<div class="termy">\n\n```console\n$ <font color="#4E9A06">fastapi</font> dev\n```\n'
     assert clean_page(raw, corpus) == "```console\n$ fastapi dev\n```\n"

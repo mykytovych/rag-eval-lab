@@ -1,0 +1,300 @@
+# Golden set v1: the test set reported in the README (ADR-010). Not used for tuning.
+#
+# Questions are written from a stratified random sample of sections:
+#   uv run python scripts/sample_sections.py 52 2026
+# Sections labelled in the dev set (v0) are excluded from the sample. Alternatives are added by
+# pooling every run of experiments/stage3_dev.yaml (scripts/pool_candidates.py); a location is
+# listed only if its section answers the question on its own.
+#
+# kind: lexical (shares the section's key terms), paraphrase (avoids them), multi_fact (needs
+# two facts), unanswerable, near_miss (the topic is in the corpus, the specific fact is not).
+#
+# Status: batch 1 of 3 (sample 1-18 and two unanswerable questions) drafted with pooled
+# alternatives, pending review.
+version: v1
+items:
+  - id: v1-001
+    question: When I add extra validation with Query(), how do I keep the parameter mandatory?
+    kind: paraphrase
+    reference_answer: >-
+      Do not give it a default value. For example, q: Annotated[str, Query(min_length=3)]
+      without a default makes the query parameter required.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/query-params-str-validations.md
+            anchor: required-parameters
+            quote: 'when you need to declare a value as required while using Query, you can simply not declare a default value'
+          - doc_id: tutorial/query-params.md
+            anchor: required-query-parameters
+            quote: 'when you want to make a query parameter required, you can just not declare any default value'
+
+  - id: v1-002
+    question: How can a path operation get the application settings without importing a global settings object?
+    kind: paraphrase
+    reference_answer: >-
+      Create a dependency such as get_settings() that returns config.Settings() and declare it
+      in the path operation function with Depends(get_settings).
+    evidence:
+      - alternatives:
+          - doc_id: advanced/settings.md
+            anchor: the-main-app-file
+            quote: 'we can require it from the path operation function as a dependency and use it anywhere we need it'
+          - doc_id: advanced/settings.md
+            anchor: settings-in-a-dependency
+            quote: 'it might be useful to provide the settings from a dependency, instead of having a global object'
+
+  - id: v1-003
+    question: How can I change the status code of the response from inside the endpoint while still returning a plain dict?
+    kind: lexical
+    reference_answer: >-
+      Declare a parameter of type Response, set its status_code, and return the data as usual.
+      FastAPI copies the status code into the final response, which is still filtered by any
+      response_model.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/response-change-status-code.md
+            anchor: use-a-response-parameter
+            quote: 'And then you can set the status_code in that temporary response object.'
+
+  - id: v1-004
+    question: Why can a server by default use only one HTTPS certificate per IP address, and how can it still serve several HTTPS domains?
+    kind: multi_fact
+    reference_answer: >-
+      TLS encryption happens at the TCP level, before the HTTP data that names the domain is
+      read, so by default there is one certificate per IP address. The SNI extension to TLS lets
+      a single server with one IP address hold several certificates and pick the one matching the
+      requested domain.
+    evidence:
+      - alternatives:
+          - doc_id: deployment/https.md
+            anchor: about-https
+            quote: 'you can only have one HTTPS certificate per IP address'
+      - alternatives:
+          - doc_id: deployment/https.md
+            anchor: about-https
+            quote: 'This SNI extension allows one single server (with a single IP address) to have several HTTPS certificates'
+          - doc_id: deployment/https.md
+            anchor: tls-with-sni-extension
+            quote: 'the TLS Termination Proxy would check which of the TLS (HTTPS) certificates available it should use'
+
+  - id: v1-005
+    question: Besides Swagger UI, is there another documentation page that FastAPI generates for me?
+    kind: paraphrase
+    reference_answer: >-
+      Yes. FastAPI also provides alternative API documentation using ReDoc, at /redoc (for
+      example http://127.0.0.1:8000/redoc).
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/path-params.md
+            anchor: standards-based-benefits-alternative-documentation
+            quote: 'FastAPI itself provides an alternative API documentation (using ReDoc)'
+          - doc_id: features.md
+            anchor: automatic-docs
+            quote: 'Alternative API documentation with ReDoc.'
+          - doc_id: tutorial/metadata.md
+            anchor: docs-urls
+            quote: 'ReDoc: served at /redoc.'
+
+  - id: v1-006
+    question: Does a dependency have to be a function, or can I use something else?
+    kind: paraphrase
+    reference_answer: >-
+      It can be any callable, including a class. FastAPI analyses the callable's parameters (for
+      a class, those of __init__) the same way as a path operation function's.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/dependencies/classes-as-dependencies.md
+            anchor: classes-as-dependencies_1
+            quote: 'What FastAPI actually checks is that it is a "callable" (function, class or anything else)'
+          - doc_id: tutorial/dependencies/classes-as-dependencies.md
+            anchor: what-makes-a-dependency
+            quote: 'The key factor is that a dependency should be a "callable".'
+
+  - id: v1-007
+    question: How does a Header parameter named user_agent end up reading the User-Agent header, and can I turn that off?
+    kind: lexical
+    reference_answer: >-
+      Header converts underscores in the parameter name to hyphens, and headers are
+      case-insensitive, so user_agent matches User-Agent. Set convert_underscores=False in Header
+      to disable the conversion.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/header-params.md
+            anchor: automatic-conversion
+            quote: 'Header will convert the parameter names characters from underscore (_) to hyphen (-)'
+          - doc_id: tutorial/header-param-models.md
+            anchor: disable-convert-underscores
+            quote: 'when you have underscore characters in the parameter names, they are automatically converted to hyphens'
+
+  - id: v1-008
+    question: Why do the tutorial's 401 responses include a WWW-Authenticate header with the value Bearer?
+    kind: lexical
+    reference_answer: >-
+      The specification says a 401 Unauthorized response should include a WWW-Authenticate
+      header, and for bearer tokens its value is Bearer. It works without it, but it is included
+      to comply with the standard.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/security/simple-oauth2.md
+            anchor: update-the-dependencies
+            quote: 'Any HTTP (error) status code 401 "UNAUTHORIZED" is supposed to also return a WWW-Authenticate header.'
+
+  - id: v1-009
+    question: Am I forced to use a particular database or ORM with FastAPI?
+    kind: paraphrase
+    reference_answer: >-
+      No. FastAPI works with any SQL or NoSQL database library. The tutorial uses SQLModel with
+      SQLite, but that is an example, not a requirement.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/sql-databases.md
+            anchor: sql-relational-databases
+            quote: 'FastAPI doesn''t require you to use a SQL (relational) database.'
+
+  - id: v1-010
+    question: What is the step called where the browser and the server agree on encryption keys before any HTTP is exchanged?
+    kind: paraphrase
+    reference_answer: >-
+      The TLS handshake: the client connects to port 443, and the client and server establish
+      the connection and decide the cryptographic keys they will use.
+    evidence:
+      - alternatives:
+          - doc_id: deployment/https.md
+            anchor: tls-handshake-start
+            quote: 'This interaction between the client and the server to establish the TLS connection is called the TLS handshake.'
+          - doc_id: deployment/https.md
+            anchor: tls-with-sni-extension
+            quote: 'decide how to encrypt the rest of the TCP communication. This completes the TLS Handshake part.'
+
+  - id: v1-011
+    question: In a Jinja template, how do I render only the path of a URL built with url_for, without the scheme and host?
+    kind: lexical
+    reference_answer: >-
+      Use the .path attribute of the URL returned by url_for. It drops the scheme, host, query
+      parameters and fragment, giving a path relative to the site root.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/templates.md
+            anchor: url-paths-in-templates
+            quote: 'you can use the .path attribute to get only the URL path'
+
+  - id: v1-012
+    question: How can I avoid typos when many endpoints should share the same group names in the API docs?
+    kind: paraphrase
+    reference_answer: >-
+      Store the tags in an Enum and pass its members as tags. FastAPI supports Enum tags the same
+      way as plain strings.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/path-operation-configuration.md
+            anchor: tags-with-enums
+            quote: 'it could make sense to store the tags in an Enum'
+
+  - id: v1-013
+    question: In a WebSocket endpoint, what should I raise instead of HTTPException to reject the connection?
+    kind: lexical
+    reference_answer: >-
+      Raise WebSocketException with a valid WebSocket close code. HTTPException does not make
+      sense for a WebSocket. Depends, Security, Cookie, Header, Path and Query work as in normal
+      endpoints.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/websockets.md
+            anchor: using-depends-and-others
+            quote: 'it doesn''t really make sense to raise an HTTPException, instead we raise a WebSocketException'
+
+  - id: v1-014
+    question: How do I document in OpenAPI a callback that my API will send to an external URL?
+    kind: multi_fact
+    reference_answer: >-
+      Create a separate APIRouter containing the callback path operation(s), then pass
+      callbacks=<that router>.routes to the decorator of the path operation that triggers the
+      callback.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/openapi-callbacks.md
+            anchor: create-a-callback-apirouter
+            quote: 'First create a new APIRouter that will contain one or more callbacks.'
+      - alternatives:
+          - doc_id: advanced/openapi-callbacks.md
+            anchor: the-normal-fastapi-app
+            quote: 'callbacks=invoices_callback_router.routes as an argument to the path operation decorator'
+          - doc_id: advanced/openapi-callbacks.md
+            anchor: add-the-callback-router
+            quote: 'use the parameter callbacks in your API''s path operation decorator to pass the attribute .routes from that callback router'
+
+  - id: v1-015
+    question: Why do I get an error when I write response_model=PlaneItem | CarItem?
+    kind: lexical
+    reference_answer: >-
+      response_model receives a value, not a type annotation, so Python tries to evaluate
+      PlaneItem | CarItem as an operation between the classes. The docs recommend
+      Union[PlaneItem, CarItem] there, even on Python 3.10.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/extra-models.md
+            anchor: union-in-python-3-10
+            quote: 'if we put that in the assignment response_model=PlaneItem | CarItem we would get an error'
+
+  - id: v1-016
+    question: Who builds FastAPI Cloud, and how is it related to the FastAPI open source project?
+    kind: lexical
+    reference_answer: >-
+      It is built by the same author and team behind FastAPI, and it is the primary sponsor and
+      funding provider for the FastAPI open source projects.
+    evidence:
+      - alternatives:
+          - doc_id: deployment/fastapicloud.md
+            anchor: about-fastapi-cloud
+            quote: 'FastAPI Cloud is built by the same author and team behind FastAPI.'
+          - doc_id: deployment/cloud.md
+            anchor: fastapi-cloud
+            quote: 'FastAPI Cloud is built by the same author and team behind FastAPI.'
+          - doc_id: tutorial/first-steps.md
+            anchor: step-6-deploy-it
+            quote: 'FastAPI Cloud is built by the same author and team behind FastAPI.'
+          - doc_id: index.md
+            anchor: deploy-your-app-optional
+            quote: 'FastAPI Cloud is built by the same author and team behind FastAPI.'
+
+  - id: v1-017
+    question: In independent benchmarks, how does FastAPI's speed compare with Starlette and Uvicorn?
+    kind: lexical
+    reference_answer: >-
+      In the TechEmpower benchmarks FastAPI running under Uvicorn is one of the fastest Python
+      frameworks, only below Starlette and Uvicorn themselves, which FastAPI uses internally.
+    evidence:
+      - alternatives:
+          - doc_id: benchmarks.md
+            anchor: benchmarks
+            quote: 'only below Starlette and Uvicorn themselves (used internally by FastAPI)'
+          - doc_id: index.md
+            anchor: performance
+            quote: 'only below Starlette and Uvicorn themselves (used internally by FastAPI)'
+          - doc_id: benchmarks.md
+            anchor: benchmarks-and-speed
+            quote: 'The simpler the problem solved by the tool, the better performance it will get.'
+
+  - id: v1-018
+    question: How do I set the event id and retry fields in a server-sent events stream?
+    kind: lexical
+    reference_answer: >-
+      Yield ServerSentEvent objects (imported from fastapi.sse) instead of plain data. They let
+      you set event, id, retry and comment; their data field is encoded as JSON.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/server-sent-events.md
+            anchor: serversentevent
+            quote: 'you can yield ServerSentEvent objects instead of plain data'
+
+  - id: v1-u01
+    question: How do I enable HTTP/3 support in a FastAPI application?
+    kind: unanswerable
+    reference_answer: The documentation does not cover HTTP/3.
+
+  - id: v1-u02
+    question: Which Argon2 parameters, such as memory cost and number of iterations, does the security tutorial use for password hashing?
+    kind: near_miss
+    reference_answer: >-
+      The documentation does not say. It recommends pwdlib with Argon2 but does not give its
+      parameters.

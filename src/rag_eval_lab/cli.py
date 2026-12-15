@@ -7,14 +7,22 @@ from typing import Annotated
 import typer
 
 from rag_eval_lab.embeddings import OnnxEmbedder, ensure_model
-from rag_eval_lab.eval.golden import load_golden, validate_golden
-from rag_eval_lab.eval.retrieval_eval import evaluate_retrieval
+from rag_eval_lab.eval.experiment import (
+    load_experiment,
+    provenance,
+    run_experiment,
+    summarize,
+    write_results,
+)
+from rag_eval_lab.eval.golden import GoldenSet, load_golden, validate_golden
+from rag_eval_lab.eval.retrieval_eval import METRICS, evaluate_retrieval
 from rag_eval_lab.index import load_index
 from rag_eval_lab.ingest.chunking import ChunkingConfig, Strategy
 from rag_eval_lab.ingest.corpus import fetch_corpus, load_clean_pages
 from rag_eval_lab.ingest.pipeline import ingest as run_ingest
 from rag_eval_lab.retrieval.build import RetrieverName, build_retriever
 from rag_eval_lab.retrieval.dense import BGE_QUERY_INSTRUCTION
+from rag_eval_lab.retrieval.rerank import CrossEncoderReranker, RerankingRetriever, ensure_reranker
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -60,11 +68,28 @@ def ingest(
     )
 
 
+def _golden(path: Path, data_dir: Path) -> GoldenSet:
+    """Load a golden set and stop if any label does not match the corpus."""
+    golden_set = load_golden(path)
+    problems = validate_golden(golden_set, load_clean_pages(_corpus_root(data_dir)))
+    if problems:
+        typer.echo("Golden set does not match the corpus:\n  " + "\n  ".join(problems), err=True)
+        raise typer.Exit(1)
+    return golden_set
+
+
+def _reranker(data_dir: Path) -> CrossEncoderReranker:
+    return CrossEncoderReranker(ensure_reranker(data_dir / "models" / "ms-marco-MiniLM-L6-v2"))
+
+
 @app.command("eval")
 def evaluate(
+    config: Annotated[
+        Path | None, typer.Option(help="Experiment YAML: evaluate its whole grid.")
+    ] = None,
     index: Annotated[str, typer.Option(help="Index name, e.g. heading-384.")] = "heading-384",
     retriever: Annotated[RetrieverName, typer.Option(help="Retriever.")] = RetrieverName.HYBRID,
-    k: Annotated[int, typer.Option(help="Cut-off rank for the metrics.")] = 10,
+    rerank: Annotated[bool, typer.Option(help="Rerank with the cross-encoder.")] = False,
     golden: Annotated[Path, typer.Option(help="Golden set YAML.")] = Path(
         "data/golden/golden_v0.yaml"
     ),
@@ -72,32 +97,49 @@ def evaluate(
         bool, typer.Option(help="Prefix dense queries with the bge retrieval instruction.")
     ] = True,
     data_dir: DataDir = Path("data"),
+    results_dir: Annotated[Path, typer.Option(help="Where experiment results go.")] = Path(
+        "results"
+    ),
 ) -> None:
-    """Evaluate a retriever on the golden set: recall@k, MRR@k and nDCG@k."""
+    """Evaluate one retriever, or with --config a whole experiment, on a golden set."""
+    if config is not None:
+        _run_experiment(config, data_dir, results_dir)
+        return
+
     loaded = load_index(data_dir / "index" / index)
     if loaded is None:
         raise typer.BadParameter(f"no index {index!r}; run `rag-eval-lab ingest` first")
-    golden_set = load_golden(golden)
-    problems = validate_golden(golden_set, load_clean_pages(_corpus_root(data_dir)))
-    if problems:
-        typer.echo("Golden set does not match the corpus:\n  " + "\n  ".join(problems), err=True)
-        raise typer.Exit(1)
-
+    golden_set = _golden(golden, data_dir)
     embedder = None if retriever is RetrieverName.BM25 else _embedder(data_dir)
     instruction = BGE_QUERY_INSTRUCTION if query_instruction else ""
-    report = evaluate_retrieval(
-        build_retriever(retriever, loaded, embedder, instruction),
-        golden_set.items,
-        loaded.chunks,
-        k,
-    )
+    built = build_retriever(retriever, loaded, embedder, instruction)
+    if rerank:
+        built = RerankingRetriever(built, _reranker(data_dir))
+    report = evaluate_retrieval(built, golden_set.items, loaded.chunks)
 
     typer.echo(
-        f"index={index} retriever={retriever} k={k} golden={golden_set.version} "
+        f"index={index} retriever={retriever} rerank={rerank} golden={golden_set.version} "
         f"questions={len(report.questions)} query_instruction={query_instruction}"
     )
-    typer.echo(f"{'id':<12}{'recall':>8}{'RR':>8}{'nDCG':>8}  note")
+    typer.echo(f"{'id':<12}" + "".join(f"{m:>11}" for m in METRICS) + "  note")
     for q in report.questions:
         note = f"{q.unreachable} quote(s) in no chunk" if q.unreachable else ""
-        typer.echo(f"{q.id:<12}{q.recall:>8.2f}{q.reciprocal_rank:>8.2f}{q.ndcg:>8.2f}  {note}")
-    typer.echo(f"{'mean':<12}{report.recall:>8.3f}{report.mrr:>8.3f}{report.ndcg:>8.3f}")
+        typer.echo(f"{q.id:<12}" + "".join(f"{q.metrics[m]:>11.2f}" for m in METRICS) + f"  {note}")
+    typer.echo(f"{'mean':<12}" + "".join(f"{report.mean(m):>11.3f}" for m in METRICS))
+
+
+def _run_experiment(path: Path, data_dir: Path, results_dir: Path) -> None:
+    config = load_experiment(path)
+    golden_set = _golden(config.golden, data_dir)
+    fetch_corpus(_corpus_root(data_dir))
+    embedder = _embedder(data_dir)
+    reranker = _reranker(data_dir) if any(run.reranker for run in config.runs()) else None
+    origin = provenance(config.golden, golden_set)
+
+    started = time.perf_counter()
+    results = run_experiment(
+        config, golden_set, _corpus_root(data_dir), data_dir / "index", embedder, reranker
+    )
+    out = write_results(config, summarize(config, results, embedder.model_id, origin), results_dir)
+    typer.echo(f"{len(results)} runs in {time.perf_counter() - started:.0f}s -> {out}")
+    typer.echo(f"table: {out / 'comparison.md'}")

@@ -1,6 +1,5 @@
 """Local text embeddings with BAAI/bge-small-en-v1.5 on ONNX Runtime (ADR-005)."""
 
-import hashlib
 from collections.abc import Sequence
 from itertools import batched
 from pathlib import Path
@@ -8,9 +7,10 @@ from typing import Protocol
 
 import numpy as np
 import onnxruntime as ort
-from huggingface_hub import hf_hub_download
 from numpy.typing import NDArray
 from tokenizers import Tokenizer
+
+from rag_eval_lab.hub import ensure_files
 
 MODEL_REPO = "BAAI/bge-small-en-v1.5"
 MODEL_REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
@@ -36,14 +36,7 @@ class Embedder(Protocol):
 
 def ensure_model(model_dir: Path) -> Path:
     """Download the pinned model files if missing and verify their SHA-256."""
-    for name, expected in MODEL_FILES.items():
-        path = model_dir / name
-        if not path.exists():
-            hf_hub_download(MODEL_REPO, name, revision=MODEL_REVISION, local_dir=model_dir)
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
-        if actual != expected:
-            raise RuntimeError(f"{path} has SHA-256 {actual}, expected {expected}")
-    return model_dir
+    return ensure_files(MODEL_REPO, MODEL_REVISION, MODEL_FILES, model_dir)
 
 
 class OnnxEmbedder:
