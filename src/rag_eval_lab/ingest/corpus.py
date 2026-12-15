@@ -4,6 +4,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from rag_eval_lab.ingest.clean import clean_page
+
 REPO_URL = "https://github.com/fastapi/fastapi.git"
 COMMIT = "37949d8ed5ff3be17e3ef776e8dd41f991707001"  # tag 0.168.1
 DOCS_DIR = Path("docs/en/docs")
@@ -73,3 +75,12 @@ def list_pages(corpus_root: Path) -> list[str]:
     docs = corpus_root / DOCS_DIR
     ids = (path.relative_to(docs).as_posix() for path in docs.rglob("*.md"))
     return sorted(doc_id for doc_id in ids if is_included(doc_id))
+
+
+def load_clean_pages(corpus_root: Path) -> dict[str, str]:
+    """Cleaned text of every corpus page, keyed by doc id, in `list_pages` order."""
+    docs = corpus_root / DOCS_DIR
+    return {
+        doc_id: clean_page((docs / doc_id).read_text(encoding="utf-8"), corpus_root)
+        for doc_id in list_pages(corpus_root)
+    }

@@ -10,8 +10,7 @@ import numpy as np
 from rag_eval_lab.embeddings import Embedder
 from rag_eval_lab.index import Index, Manifest, load_index, save_index
 from rag_eval_lab.ingest.chunking import ChunkingConfig, chunk_page
-from rag_eval_lab.ingest.clean import clean_page
-from rag_eval_lab.ingest.corpus import COMMIT, DOCS_DIR, list_pages
+from rag_eval_lab.ingest.corpus import COMMIT, load_clean_pages
 from rag_eval_lab.models import Chunk
 
 
@@ -35,12 +34,7 @@ def ingest(
     if config.max_tokens > embedder.max_tokens:
         raise ValueError(f"max_tokens {config.max_tokens} exceeds embedder limit")
 
-    pages = {
-        doc_id: clean_page(
-            (corpus_root / DOCS_DIR / doc_id).read_text(encoding="utf-8"), corpus_root
-        )
-        for doc_id in list_pages(corpus_root)
-    }
+    pages = load_clean_pages(corpus_root)
     hashes = {doc_id: hashlib.sha256(text.encode()).hexdigest() for doc_id, text in pages.items()}
 
     previous = load_index(index_dir)
