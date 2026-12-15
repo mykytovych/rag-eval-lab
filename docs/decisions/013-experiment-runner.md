@@ -34,5 +34,6 @@ the baseline. Results are committed so the README can cite them.
 ## Consequences
 
 - A result file is enough to tell what produced it.
-- The stage-3 grid is 5 chunkings x 3 retrievers x 2 = 30 runs.
+- The stage-3 grid is 5 chunkings x 3 retrievers x 2 = 30 runs: heading 256, 384 and 510 tokens
+  (510 is the embedder's limit, so "512" is not possible) and fixed 256/32 and 510/64.
 - Index building dominates the first run of an experiment (a few minutes per chunking).
