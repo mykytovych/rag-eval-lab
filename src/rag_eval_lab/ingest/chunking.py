@@ -94,12 +94,17 @@ def parse_sections(text: str) -> list[Section]:
             _close_section(sections, titles, anchor, heading, body)
             level = len(match.group("marks"))
             titles = [*titles[: level - 1], match.group("title")]
-            anchor = match.group("anchor")
+            anchor = match.group("anchor") or _slug(match.group("title"))
             heading = f"{match.group('marks')} {match.group('title')}"
             body = []
 
     _close_section(sections, titles, anchor, heading, body)
     return sections
+
+
+def _slug(title: str) -> str:
+    """Anchor for a heading that has no explicit `{ #id }`, in the style MkDocs uses."""
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
 def _close_section(

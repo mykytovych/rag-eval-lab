@@ -50,7 +50,8 @@ Cleaning:
   Files are read as text and never imported or executed (ADR-002).
 - YAML front matter and Jinja template statements outside code blocks are removed.
 - Heading anchors are removed from the text but kept as chunk metadata: `document + anchor` is a
-  stable identifier for golden labels that does not depend on chunking.
+  stable identifier for golden labels that does not depend on chunking. Two pages have headings
+  without an explicit anchor; those get a slug of the heading title.
 - HTML tags are removed (their inner text is kept), entities are unescaped, images are removed.
 - Admonition markers become a plain label line (`/// tip` becomes `Tip:`).
 

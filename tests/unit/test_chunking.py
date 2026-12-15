@@ -46,6 +46,11 @@ def test_parse_sections_splits_at_h1_to_h3_and_ignores_code() -> None:
     ]
 
 
+def test_heading_without_explicit_anchor_gets_a_slug() -> None:
+    sections = parse_sections("## LLM Prompt per Language\n\nText.")
+    assert sections[0].anchor == "llm-prompt-per-language"
+
+
 def test_fixed_windows_share_overlap_tokens(word_spans: TokenSpans) -> None:
     sections = parse_sections("w0 w1 w2 w3 w4 w5 w6 w7 w8 w9")
     # size 4, overlap 1 -> step 3: tokens [0:4], [3:7], [6:10]
