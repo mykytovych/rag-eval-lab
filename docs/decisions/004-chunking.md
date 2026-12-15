@@ -19,18 +19,19 @@ from the index.
 
 ## Decision
 
-Option a. Both chunkers take a `count_tokens` function. The ingest pipeline rejects a
-configuration whose `max_tokens` exceeds the embedder's limit.
+Option a. Both chunkers take a `token_spans` function that returns the character span of every
+token (the tokenizer reports these offsets), so text is cut exactly at token boundaries. The
+ingest pipeline rejects a configuration whose `max_tokens` exceeds the embedder's limit.
 
-- Text is split into blocks: paragraphs separated by blank lines, with fenced code blocks kept
-  whole. A block longer than `max_tokens` is split by lines, then by words as a last resort.
-- **fixed**: blocks of the whole document are packed greedily up to `max_tokens`; the next
-  chunk starts with trailing blocks of the previous one that fit in `overlap` tokens.
-  Starting values 256 / 32.
+- **fixed**: a sliding window of `max_tokens` tokens over the whole page with a stride of
+  `max_tokens - overlap`, ignoring structure. This is the naive baseline. Packing whole
+  paragraphs was rejected: with a 32-token overlap most paragraphs would not fit, so the overlap
+  would usually be zero. Starting values 256 / 32.
 - **heading**: H1-H3 headings are section boundaries (H4 and deeper stay inside their section as
-  text). Each section is packed up to `max_tokens` with no overlap. Every chunk starts with a
-  breadcrumb of the heading path, for example `First Steps > Recap, step by step > Step 3`.
-  Starting value 384.
+  text). A section is split into blocks (paragraphs, with fenced code blocks kept whole) that are
+  packed greedily up to `max_tokens` with no overlap. A block that is too long is split by lines,
+  then by token windows. Every chunk starts with a breadcrumb of the heading path, for example
+  `First Steps > Recap, step by step > Step 3`. Starting value 384.
 
 Each chunk records the heading anchors of the sections it covers.
 
