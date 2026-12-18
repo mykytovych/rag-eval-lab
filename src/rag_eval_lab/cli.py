@@ -140,6 +140,7 @@ def _run_experiment(path: Path, data_dir: Path, results_dir: Path) -> None:
     results = run_experiment(
         config, golden_set, _corpus_root(data_dir), data_dir / "index", embedder, reranker
     )
-    out = write_results(config, summarize(config, results, embedder.model_id, origin), results_dir)
+    summaries = summarize(config, golden_set, results, embedder.model_id, origin)
+    out = write_results(config, summaries, results_dir)
     typer.echo(f"{len(results)} runs in {time.perf_counter() - started:.0f}s -> {out}")
     typer.echo(f"table: {out / 'comparison.md'}")
