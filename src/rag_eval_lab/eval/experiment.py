@@ -119,8 +119,23 @@ def _interval(i: Interval) -> dict[str, float]:
     return {"mean": round(i.mean, 4), "low": round(i.low, 4), "high": round(i.high, 4)}
 
 
+def by_kind(report: RetrievalReport, golden: GoldenSet) -> dict[str, dict[str, Any]]:
+    """The primary metric per question kind; questions without a kind are left out."""
+    kinds = {item.id: item.kind for item in golden.items}
+    groups: dict[str, list[float]] = {}
+    for q in report.questions:
+        kind = kinds[q.id]
+        if kind is not None:
+            groups.setdefault(kind, []).append(q.metrics[PRIMARY_METRIC])
+    return {
+        kind: {"questions": len(values), PRIMARY_METRIC: _interval(bootstrap_mean(values))}
+        for kind, values in sorted(groups.items())
+    }
+
+
 def summarize(
     config: ExperimentConfig,
+    golden: GoldenSet,
     results: list[RunResult],
     embedder_id: str,
     provenance: dict[str, Any],
@@ -148,6 +163,7 @@ def summarize(
                 m: _interval(bootstrap_difference(report.values(m), baseline.values(m)))
                 for m in METRICS
             },
+            "by_kind": by_kind(report, golden),
             "per_question": [
                 {
                     "id": q.id,
@@ -208,6 +224,19 @@ def comparison_markdown(config: ExperimentConfig, summaries: dict[str, dict[str,
             "baseline" if s["run"] == config.baseline else cell(s["vs_baseline"][PRIMARY_METRIC])
         )
         lines.append(f"| {s['run']} | " + " | ".join(cells) + f" | {delta} |")
+
+    kinds = first["by_kind"]
+    if kinds:
+        lines += [
+            "",
+            f"## {PRIMARY_METRIC} by question kind",
+            "",
+            "| run | " + " | ".join(f"{k} (n={v['questions']})" for k, v in kinds.items()) + " |",
+            "|---" * (len(kinds) + 1) + "|",
+        ]
+        for s in ranked:
+            cells = [cell(s["by_kind"][k][PRIMARY_METRIC]) for k in kinds]
+            lines.append(f"| {s['run']} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 

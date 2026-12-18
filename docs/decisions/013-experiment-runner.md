@@ -31,9 +31,16 @@ the tree was dirty), golden version and SHA-256, metrics with confidence interva
 per-question results. `results/<experiment>/comparison.md` holds the table with differences to
 the baseline. Results are committed so the README can cite them.
 
+Each run also reports nDCG@10 per question `kind` (ADR-010) with its interval, and
+`comparison.md` adds a second table for it. Added after the first test run: the overall means
+hid that every system is near 0.9 on lexical questions and much lower on paraphrased and
+multi-fact ones, which is where the systems actually differ. Questions without a kind (the dev
+set) are left out, so the table appears only for golden sets that have kinds.
+
 ## Consequences
 
 - A result file is enough to tell what produced it.
 - The stage-3 grid is 5 chunkings x 3 retrievers x 2 = 30 runs: heading 256, 384 and 510 tokens
   (510 is the embedder's limit, so "512" is not possible) and fixed 256/32 and 510/64.
 - Index building dominates the first run of an experiment (a few minutes per chunking).
+- Per-kind intervals are wide: the smallest group, multi-fact, has 9 questions in golden v1.
