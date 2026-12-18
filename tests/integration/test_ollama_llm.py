@@ -1,0 +1,77 @@
+"""OllamaLLM against a stub HTTP server on 127.0.0.1: no Ollama, no network."""
+
+import json
+import threading
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Any, ClassVar
+
+import pytest
+
+from rag_eval_lab.llm import NUM_CTX, OllamaLLM
+
+
+class StubOllama(BaseHTTPRequestHandler):
+    requests: ClassVar[list[dict[str, Any]]] = []
+    status = 200
+
+    def do_POST(self) -> None:
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        StubOllama.requests.append({"path": self.path, "body": body})
+        reply = {"message": {"role": "assistant", "content": "Use Depends [1]."}}
+        payload = json.dumps(reply if self.status == 200 else {"error": "model not found"})
+        self.send_response(self.status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(payload.encode())
+
+    def log_message(self, format: str, *args: Any) -> None:
+        pass
+
+
+@pytest.fixture
+def server() -> Iterator[str]:
+    StubOllama.requests = []
+    StubOllama.status = 200
+    httpd = HTTPServer(("127.0.0.1", 0), StubOllama)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    httpd.shutdown()
+
+
+def test_complete_sends_one_deterministic_chat_request(server: str) -> None:
+    llm = OllamaLLM("qwen-test", base_url=server)
+
+    assert llm.complete("be brief", "how?") == "Use Depends [1]."
+    (request,) = StubOllama.requests
+    assert request["path"] == "/api/chat"
+    assert request["body"] == {
+        "model": "qwen-test",
+        "messages": [
+            {"role": "system", "content": "be brief"},
+            {"role": "user", "content": "how?"},
+        ],
+        "stream": False,
+        "options": {"temperature": 0, "seed": 0, "num_ctx": NUM_CTX},
+    }
+
+
+def test_an_error_status_is_reported_with_the_server_message(server: str) -> None:
+    StubOllama.status = 404
+    with pytest.raises(RuntimeError, match=r"404.*model not found"):
+        OllamaLLM("missing", base_url=server).complete("s", "u")
+
+
+def test_an_unreachable_server_says_so() -> None:
+    llm = OllamaLLM("m", base_url="http://127.0.0.1:9", timeout=2)
+    with pytest.raises(RuntimeError, match="cannot reach Ollama"):
+        llm.complete("s", "u")
+
+
+@pytest.mark.parametrize(
+    "url", ["https://127.0.0.1:11434", "http://192.168.1.5:11434", "http://example.com"]
+)
+def test_only_a_local_http_url_is_accepted(url: str) -> None:
+    with pytest.raises(ValueError, match=r"127\.0\.0\.1"):
+        OllamaLLM("m", base_url=url)
