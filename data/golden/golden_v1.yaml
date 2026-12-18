@@ -10,10 +10,12 @@
 # two facts), unanswerable, near_miss (the topic is in the corpus, the specific fact is not).
 #
 # Status: batch 1 of 3 (sample 1-18 and two unanswerable questions) reviewed and accepted by the
-# maintainer on 2026-12-18.
+# maintainer on 2026-12-18. Batch 2 (sample 19-35, v1-053 and three unanswerable questions)
+# drafted with pooled alternatives, pending review.
 #
 # v1-015 was removed: it asked why response_model=PlaneItem | CarItem fails, which the docs claim
-# but which works on Python 3.10+, so its reference answer would penalise a correct answer.
+# but which works on Python 3.10+, so its reference answer would penalise a correct answer. Its
+# replacement, v1-053, is written from the next section of the same page (union-or-anyof).
 version: v1
 items:
   - id: v1-001
@@ -288,3 +290,289 @@ items:
     reference_answer: >-
       The documentation does not say. It recommends pwdlib with Argon2 but does not give its
       parameters.
+
+  - id: v1-019
+    question: Do I have to run my own server to put a FastAPI app into production, or are there other options?
+    kind: paraphrase
+    reference_answer: >-
+      No. You can deploy a server yourself with a combination of tools, use a cloud service that
+      does part of the work for you, such as FastAPI Cloud from the team behind FastAPI, or use
+      other options.
+    evidence:
+      - alternatives:
+          - doc_id: deployment/index.md
+            anchor: deployment-strategies
+            quote: 'You could deploy a server yourself using a combination of tools, you could use a cloud service'
+          - doc_id: ai-development.md
+            anchor: deploy-your-app
+            quote: 'You can also deploy manually to another cloud provider or your own server.'
+
+  - id: v1-020
+    question: How can I jump from a TestClient call in my tests straight to the endpoint code in my editor?
+    kind: paraphrase
+    reference_answer: >-
+      Use the FastAPI editor extension for VS Code or Cursor. Its CodeLens navigation adds
+      clickable links above test client calls such as client.get('/items') that jump to the
+      matching path operation.
+    evidence:
+      - alternatives:
+          - doc_id: editor-support.md
+            anchor: features
+            quote: 'Clickable links above test client calls (e.g. client.get(''/items'')) that jump to the matching path operation'
+          - doc_id: tutorial/first-steps.md
+            anchor: first-steps
+            quote: 'CodeLens navigation in tests (jump to definition from tests)'
+
+  - id: v1-021
+    question: Is returning a JSONResponse directly faster than declaring a response model?
+    kind: lexical
+    reference_answer: >-
+      No. A response model normally gives much better performance, because the data is
+      serialized by Pydantic in Rust.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/response-directly.md
+            anchor: return-a-response-directly
+            quote: 'You will normally have much better performance using a Response Model than returning a JSONResponse directly'
+          - doc_id: advanced/response-directly.md
+            anchor: how-a-response-model-works
+            quote: 'the performance will be much better than if it was done with regular Python and the JSONResponse class'
+          - doc_id: advanced/custom-response.md
+            anchor: json-performance
+            quote: 'if you want the maximum performance, use a Response Model and don''t declare a response_class'
+
+  - id: v1-022
+    question: With a concurrency limit on a dependency that uses yield, how can I free the slot before the response is sent instead of after?
+    kind: paraphrase
+    reference_answer: >-
+      Give the dependency scope="function". Its exit code then runs when the path operation
+      function finishes, before the response is sent. With the default scope="request" it runs
+      after the response is sent, so the slot is held until then.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/advanced-dependencies.md
+            anchor: close-the-session-before-allowing-another-one
+            quote: 'With scope="function", it runs after the path operation function finishes, before sending the response.'
+
+  - id: v1-023
+    question: I document the same 404 and 403 responses on many endpoints; how do I add one extra response to a single endpoint without repeating them?
+    kind: paraphrase
+    reference_answer: >-
+      Keep the shared responses in a dict and unpack it into the responses parameter together
+      with the custom one, for example responses={**responses, 200: {...}}.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/additional-responses.md
+            anchor: combine-predefined-responses-and-custom-ones
+            quote: 'reuse some predefined responses in your path operations and combine them with additional custom ones'
+
+  - id: v1-024
+    question: I passed several examples to Body(examples=[...]) but the docs UI does not show them all; why, and what should I use instead?
+    kind: multi_fact
+    reference_answer: >-
+      Those examples go into the body's JSON Schema, and Swagger UI does not support showing
+      multiple examples from JSON Schema. Use the openapi_examples parameter, which puts
+      OpenAPI-specific examples in the path operation, where Swagger UI shows them.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/schema-extra-example.md
+            anchor: body-with-multiple-examples
+            quote: 'doesn''t support showing multiple examples for the data in JSON Schema'
+          - doc_id: tutorial/schema-extra-example.md
+            anchor: swagger-ui-and-openapi-specific-examples
+            quote: 'as Swagger UI didn''t support multiple JSON Schema examples'
+      - alternatives:
+          - doc_id: tutorial/schema-extra-example.md
+            anchor: using-the-openapi-examples-parameter
+            quote: 'You can declare the OpenAPI-specific examples in FastAPI with the parameter openapi_examples for'
+          - doc_id: tutorial/schema-extra-example.md
+            anchor: swagger-ui-and-openapi-specific-examples
+            quote: 'added support for declaring the same old OpenAPI-specific examples field with the new parameter openapi_examples'
+
+  - id: v1-025
+    question: Can I stream JSON Lines from a regular def function, and what return type should it have?
+    kind: lexical
+    reference_answer: >-
+      Yes. Use yield in a regular def function; FastAPI runs it so that it does not block the
+      event loop. The return type is Iterable[Item].
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/stream-json-lines.md
+            anchor: non-async-path-operation-functions
+            quote: 'As in this case the function is not async, the right return type would be Iterable[Item]'
+
+  - id: v1-026
+    question: Is it safe to send the string form of a request validation error straight back to API clients?
+    kind: paraphrase
+    reference_answer: >-
+      Not really. RequestValidationError contains the file name and line where the error
+      happened, so converting it to a string and returning it could leak information about your
+      system. Extract and return each error separately instead.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/handling-errors.md
+            anchor: override-the-httpexception-error-handler
+            quote: 'you could be leaking a bit of information about your system'
+
+  - id: v1-027
+    question: Since which FastAPI version can headers be declared with a Pydantic model, and how do I reject requests that send unexpected headers?
+    kind: multi_fact
+    reference_answer: >-
+      Since FastAPI 0.115.0. To reject extra headers, set the model configuration to forbid
+      extra fields (model_config = {"extra": "forbid"}); a client that sends another header gets
+      an error response.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/header-param-models.md
+            anchor: header-parameter-models
+            quote: 'This is supported since FastAPI version 0.115.0'
+      - alternatives:
+          - doc_id: tutorial/header-param-models.md
+            anchor: forbid-extra-headers
+            quote: 'You can use Pydantic''s model configuration to forbid any extra fields'
+
+  - id: v1-028
+    question: What makes sure a deployed FastAPI app starts again after the server reboots, and which tools can do that?
+    kind: multi_fact
+    reference_answer: >-
+      Normally a separate program that runs the application on startup, often together with
+      other components such as a database. Examples are Docker, Kubernetes, Docker Compose,
+      Docker in Swarm Mode, Systemd, Supervisor, or a cloud provider's own service.
+    evidence:
+      - alternatives:
+          - doc_id: deployment/concepts.md
+            anchor: separate-program
+            quote: 'you will normally have a separate program that would make sure your application is run on startup'
+      - alternatives:
+          - doc_id: deployment/concepts.md
+            anchor: example-tools-to-run-at-startup
+            quote: 'Some examples of the tools that can do this job are: Docker Kubernetes Docker Compose Docker in Swarm Mode Systemd'
+          - doc_id: deployment/concepts.md
+            anchor: example-tools-to-restart-automatically
+            quote: 'the same tool that is used to run the program on startup is also used to handle automatic restarts'
+
+  - id: v1-029
+    question: If one query parameter model sets extra="forbid" and I combine it with another query model in the same endpoint, what happens to the other model's parameters?
+    kind: lexical
+    reference_answer: >-
+      They are rejected. A model's extra configuration applies to all query parameters, including
+      those declared in other models or dependencies, so with extra="forbid" any parameter outside
+      that model is rejected.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/query-param-models.md
+            anchor: combine-parameter-models
+            quote: 'With extra="forbid", any parameter outside that model is rejected.'
+
+  - id: v1-030
+    question: Are the FastAPI Cloud plugins for Codex and Claude Code useful if I do not deploy to FastAPI Cloud?
+    kind: lexical
+    reference_answer: >-
+      Yes. They include instructions to create projects and use the library skills bundled with
+      your dependencies; they also cover FastAPI Cloud deployment, logs and environment variables.
+    evidence:
+      - alternatives:
+          - doc_id: ai-development.md
+            anchor: agent-plugins
+            quote: 'They are useful even if you don''t use FastAPI Cloud.'
+
+  - id: v1-031
+    question: Which browser-based documentation pages do I get for my API without writing any extra code?
+    kind: paraphrase
+    reference_answer: >-
+      Two interactive API documentation interfaces generated from OpenAPI: Swagger UI (at /docs)
+      and ReDoc (at /redoc).
+    evidence:
+      - alternatives:
+          - doc_id: index.md
+            anchor: recap
+            quote: 'Automatic interactive API documentation, including 2 alternative user interfaces: Swagger UI. ReDoc.'
+          - doc_id: features.md
+            anchor: automatic-docs
+            quote: '2 included by default. Swagger UI, with interactive exploration'
+          - doc_id: tutorial/metadata.md
+            anchor: docs-urls
+            quote: 'You can configure the two documentation user interfaces included: Swagger UI: served at /docs.'
+
+  - id: v1-032
+    question: How does generating a frontend client from my API help catch breaking backend changes?
+    kind: paraphrase
+    reference_answer: >-
+      After regenerating, the client reflects every change in the path operations, and building
+      it fails if the data used does not match, so errors are found early in development instead
+      of in production.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/generate-clients.md
+            anchor: benefits
+            quote: 'if you build the client, it will error out if you have any mismatch in the data used'
+
+  - id: v1-033
+    question: If two dependencies share a sub-dependency, how many times is it called per request, and how do I force a fresh call each time?
+    kind: lexical
+    reference_answer: >-
+      Once per request: FastAPI caches the value and passes it to every dependant. To call it
+      every time, declare it with Depends(get_value, use_cache=False).
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/dependencies/sub-dependencies.md
+            anchor: using-the-same-dependency-multiple-times
+            quote: 'you can set the parameter use_cache=False when using Depends'
+
+  - id: v1-034
+    question: How can I be notified by email whenever a new version of FastAPI comes out?
+    kind: paraphrase
+    reference_answer: >-
+      Watch the fastapi/fastapi repository on GitHub and select "Releases only"; GitHub then
+      emails you about each new release.
+    evidence:
+      - alternatives:
+          - doc_id: help-fastapi.md
+            anchor: watch-the-github-repository-for-releases
+            quote: 'There you can select "Releases only".'
+
+  - id: v1-035
+    question: How can I stop the /docs page from colouring the code and JSON it shows?
+    kind: paraphrase
+    reference_answer: >-
+      Disable Swagger UI syntax highlighting:
+      FastAPI(swagger_ui_parameters={"syntaxHighlight": False}).
+    evidence:
+      - alternatives:
+          - doc_id: how-to/configure-swagger-ui.md
+            anchor: disable-syntax-highlighting
+            quote: 'But you can disable it by setting syntaxHighlight to False'
+
+  - id: v1-053
+    question: My endpoint returns either a plane or a car object with different fields; how do I declare both possible response shapes?
+    kind: paraphrase
+    reference_answer: >-
+      Declare the response as a Union of the models, for example Union[PlaneItem, CarItem],
+      listing the most specific model first. OpenAPI documents it with anyOf.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/extra-models.md
+            anchor: union-or-anyof
+            quote: 'You can declare a response to be the Union of two or more types'
+          - doc_id: tutorial/extra-models.md
+            anchor: union-in-python-3-10
+            quote: 'we pass Union[PlaneItem, CarItem] as the value of the argument response_model'
+
+  - id: v1-u03
+    question: How do I expose gRPC services from a FastAPI application?
+    kind: unanswerable
+    reference_answer: The documentation does not cover gRPC.
+
+  - id: v1-u04
+    question: How long does a request wait for a free slot when a dependency's max_concurrency limit is reached before FastAPI gives up with an error?
+    kind: near_miss
+    reference_answer: >-
+      The documentation does not give a timeout. It says the request waits until a slot is
+      released, without occupying a worker thread, but not that it ever gives up.
+
+  - id: v1-u05
+    question: How long does FastAPI Cloud keep application logs?
+    kind: near_miss
+    reference_answer: >-
+      The documentation does not say. It mentions streaming logs from FastAPI Cloud but not how
+      long they are kept.
