@@ -1,0 +1,1215 @@
+{
+  "experiment": "stage3_test",
+  "run": "heading-384_dense",
+  "config": {
+    "chunking": {
+      "strategy": "heading",
+      "max_tokens": 384,
+      "overlap": 0
+    },
+    "retriever": "dense",
+    "reranker": null,
+    "rerank_depth": null,
+    "query_instruction": true,
+    "embedding_model": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+  },
+  "provenance": {
+    "git_commit": "2cc10f63acb9637ea45bd34c451b3b46775a25d7",
+    "git_dirty": false,
+    "golden_path": "data/golden/golden_v1.yaml",
+    "golden_version": "v1",
+    "golden_sha256": "d584bca57a0dfb6746202a0623b12c6fa0e9f6a0eb68d19fb419f1cd69dc4c54",
+    "corpus_commit": "37949d8ed5ff3be17e3ef776e8dd41f991707001"
+  },
+  "questions": 52,
+  "metrics": {
+    "recall@5": {
+      "mean": 0.8077,
+      "low": 0.7019,
+      "high": 0.9038
+    },
+    "recall@10": {
+      "mean": 0.8365,
+      "low": 0.7308,
+      "high": 0.9231
+    },
+    "mrr@10": {
+      "mean": 0.6913,
+      "low": 0.5798,
+      "high": 0.7949
+    },
+    "ndcg@10": {
+      "mean": 0.708,
+      "low": 0.6071,
+      "high": 0.8009
+    }
+  },
+  "vs_baseline": {
+    "recall@5": {
+      "mean": 0.0192,
+      "low": -0.0769,
+      "high": 0.1154
+    },
+    "recall@10": {
+      "mean": 0.0096,
+      "low": -0.0962,
+      "high": 0.1154
+    },
+    "mrr@10": {
+      "mean": 0.0331,
+      "low": -0.0743,
+      "high": 0.1379
+    },
+    "ndcg@10": {
+      "mean": 0.0294,
+      "low": -0.0658,
+      "high": 0.126
+    }
+  },
+  "per_question": [
+    {
+      "id": "v1-001",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/query-params-str-validations.md:13",
+        "tutorial/query-params-str-validations.md:1",
+        "tutorial/query-params-str-validations.md:4",
+        "tutorial/query-params.md:6",
+        "tutorial/path-params-numeric-validations.md:10",
+        "tutorial/query-param-models.md:3",
+        "tutorial/query-params-str-validations.md:22",
+        "tutorial/query-params-str-validations.md:14",
+        "tutorial/query-params-str-validations.md:10",
+        "tutorial/query-params-str-validations.md:12"
+      ]
+    },
+    {
+      "id": "v1-002",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/settings.md:11",
+        "advanced/path-operation-advanced-configuration.md:2",
+        "advanced/settings.md:6",
+        "tutorial/path-operation-configuration.md:7",
+        "advanced/settings.md:8",
+        "advanced/settings.md:4",
+        "advanced/settings.md:10",
+        "tutorial/dependencies/global-dependencies.md:1",
+        "advanced/settings.md:12",
+        "advanced/path-operation-advanced-configuration.md:6"
+      ]
+    },
+    {
+      "id": "v1-003",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/response-change-status-code.md:2",
+        "tutorial/response-status-code.md:0",
+        "tutorial/path-operation-configuration.md:1",
+        "advanced/response-change-status-code.md:1",
+        "advanced/additional-status-codes.md:2",
+        "advanced/response-change-status-code.md:0",
+        "advanced/additional-status-codes.md:1",
+        "advanced/additional-responses.md:1",
+        "advanced/additional-status-codes.md:0",
+        "tutorial/response-status-code.md:4"
+      ]
+    },
+    {
+      "id": "v1-004",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.6131
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "deployment/https.md:1",
+        "deployment/https.md:14",
+        "deployment/https.md:6",
+        "deployment/https.md:8",
+        "deployment/https.md:5",
+        "deployment/concepts.md:19",
+        "deployment/https.md:2",
+        "deployment/https.md:15",
+        "deployment/https.md:16",
+        "deployment/https.md:3"
+      ]
+    },
+    {
+      "id": "v1-005",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "index.md:11",
+        "features.md:2",
+        "alternatives.md:6",
+        "how-to/custom-docs-ui-assets.md:9",
+        "how-to/custom-docs-ui-assets.md:6",
+        "how-to/custom-docs-ui-assets.md:3",
+        "how-to/custom-docs-ui-assets.md:23",
+        "how-to/custom-docs-ui-assets.md:26",
+        "how-to/custom-docs-ui-assets.md:22",
+        "how-to/custom-docs-ui-assets.md:16"
+      ]
+    },
+    {
+      "id": "v1-006",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/dependencies/classes-as-dependencies.md:2",
+        "advanced/advanced-dependencies.md:0",
+        "tutorial/dependencies/dependencies-in-path-operation-decorators.md:0",
+        "tutorial/dependencies/dependencies-in-path-operation-decorators.md:3",
+        "tutorial/dependencies/dependencies-with-yield.md:18",
+        "tutorial/dependencies/sub-dependencies.md:2",
+        "advanced/advanced-dependencies.md:4",
+        "tutorial/dependencies/index.md:12",
+        "tutorial/dependencies/sub-dependencies.md:3",
+        "tutorial/dependencies/index.md:2"
+      ]
+    },
+    {
+      "id": "v1-007",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/header-params.md:3",
+        "tutorial/header-params.md:1",
+        "tutorial/header-params.md:2",
+        "tutorial/header-param-models.md:4",
+        "tutorial/header-param-models.md:3",
+        "tutorial/header-param-models.md:6",
+        "advanced/strict-content-type.md:2",
+        "tutorial/header-param-models.md:1",
+        "tutorial/security/simple-oauth2.md:24",
+        "tutorial/header-param-models.md:0"
+      ]
+    },
+    {
+      "id": "v1-008",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/security/simple-oauth2.md:24",
+        "tutorial/security/first-steps.md:11",
+        "advanced/security/http-basic-auth.md:0",
+        "advanced/security/http-basic-auth.md:7",
+        "tutorial/security/oauth2-jwt.md:16",
+        "tutorial/security/oauth2-jwt.md:10",
+        "tutorial/security/oauth2-jwt.md:28",
+        "tutorial/security/oauth2-jwt.md:26",
+        "tutorial/security/simple-oauth2.md:17",
+        "tutorial/security/oauth2-jwt.md:21"
+      ]
+    },
+    {
+      "id": "v1-009",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/sql-databases.md:0",
+        "tutorial/sql-databases.md:13",
+        "tutorial/sql-databases.md:8",
+        "features.md:12",
+        "tutorial/sql-databases.md:5",
+        "tutorial/sql-databases.md:27",
+        "tutorial/dependencies/index.md:14",
+        "benchmarks.md:3",
+        "advanced/using-request-directly.md:1",
+        "tutorial/dependencies/index.md:0"
+      ]
+    },
+    {
+      "id": "v1-010",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "deployment/https.md:7",
+        "tutorial/cors.md:2",
+        "deployment/https.md:11",
+        "deployment/https.md:13",
+        "deployment/https.md:2",
+        "tutorial/security/first-steps.md:6",
+        "deployment/https.md:10",
+        "deployment/https.md:1",
+        "deployment/https.md:5",
+        "deployment/https.md:12"
+      ]
+    },
+    {
+      "id": "v1-011",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/templates.md:6",
+        "advanced/templates.md:7",
+        "advanced/templates.md:8",
+        "advanced/templates.md:5",
+        "advanced/templates.md:2",
+        "advanced/templates.md:4",
+        "advanced/templates.md:3",
+        "advanced/templates.md:1",
+        "tutorial/frontend.md:2",
+        "tutorial/frontend.md:0"
+      ]
+    },
+    {
+      "id": "v1-012",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/metadata.md:5",
+        "advanced/generate-clients.md:13",
+        "tutorial/bigger-applications.md:32",
+        "tutorial/bigger-applications.md:26",
+        "tutorial/metadata.md:1",
+        "tutorial/schema-extra-example.md:7",
+        "tutorial/bigger-applications.md:27",
+        "tutorial/bigger-applications.md:16",
+        "how-to/separate-openapi-schemas.md:8",
+        "tutorial/cors.md:3"
+      ]
+    },
+    {
+      "id": "v1-013",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/handling-errors.md:3",
+        "advanced/websockets.md:15",
+        "advanced/websockets.md:4",
+        "tutorial/handling-errors.md:1",
+        "tutorial/handling-errors.md:4",
+        "advanced/websockets.md:17",
+        "tutorial/handling-errors.md:15",
+        "tutorial/handling-errors.md:12",
+        "advanced/websockets.md:7",
+        "advanced/websockets.md:19"
+      ]
+    },
+    {
+      "id": "v1-014",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/openapi-callbacks.md:5",
+        "advanced/openapi-callbacks.md:6",
+        "advanced/openapi-callbacks.md:18",
+        "advanced/openapi-callbacks.md:0",
+        "advanced/openapi-callbacks.md:13",
+        "advanced/openapi-callbacks.md:9",
+        "advanced/openapi-callbacks.md:1",
+        "advanced/openapi-callbacks.md:14",
+        "advanced/openapi-callbacks.md:8",
+        "advanced/openapi-callbacks.md:11"
+      ]
+    },
+    {
+      "id": "v1-016",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "deployment/fastapicloud.md:1",
+        "deployment/cloud.md:1",
+        "tutorial/first-steps.md:16",
+        "help-fastapi.md:9",
+        "deployment/fastapicloud.md:2",
+        "about/index.md:0",
+        "index.md:19",
+        "ai-development.md:6",
+        "deployment/fastapicloud.md:0",
+        "index.md:0"
+      ]
+    },
+    {
+      "id": "v1-017",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "benchmarks.md:1",
+        "benchmarks.md:2",
+        "index.md:20",
+        "benchmarks.md:0",
+        "alternatives.md:22",
+        "alternatives.md:23",
+        "alternatives.md:20",
+        "features.md:11",
+        "benchmarks.md:3",
+        "alternatives.md:13"
+      ]
+    },
+    {
+      "id": "v1-018",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/server-sent-events.md:6",
+        "tutorial/server-sent-events.md:8",
+        "tutorial/server-sent-events.md:1",
+        "tutorial/server-sent-events.md:0",
+        "tutorial/server-sent-events.md:9",
+        "tutorial/server-sent-events.md:4",
+        "tutorial/server-sent-events.md:2",
+        "tutorial/stream-json-lines.md:8",
+        "tutorial/server-sent-events.md:5",
+        "tutorial/server-sent-events.md:10"
+      ]
+    },
+    {
+      "id": "v1-019",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "deployment/manually.md:0",
+        "fastapi-cli.md:5",
+        "deployment/manually.md:3",
+        "deployment/manually.md:4",
+        "fastapi-cli.md:4",
+        "advanced/behind-a-proxy.md:16",
+        "deployment/concepts.md:8",
+        "deployment/manually.md:1",
+        "ai-development.md:4",
+        "tutorial/index.md:1"
+      ]
+    },
+    {
+      "id": "v1-020",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/testing.md:1",
+        "tutorial/first-steps.md:8",
+        "tutorial/debugging.md:3",
+        "tutorial/testing.md:2",
+        "tutorial/testing.md:11",
+        "fastapi-cli.md:3",
+        "tutorial/debugging.md:0",
+        "advanced/openapi-callbacks.md:6",
+        "tutorial/testing.md:12",
+        "tutorial/first-steps.md:7"
+      ]
+    },
+    {
+      "id": "v1-021",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.3333,
+        "ndcg@10": 0.5
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/response-directly.md:1",
+        "advanced/custom-response.md:11",
+        "advanced/response-directly.md:0",
+        "advanced/response-directly.md:4",
+        "advanced/custom-response.md:1",
+        "advanced/custom-response.md:17",
+        "tutorial/response-model.md:17",
+        "how-to/general.md:2",
+        "advanced/custom-response.md:0",
+        "advanced/custom-response.md:2"
+      ]
+    },
+    {
+      "id": "v1-022",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/advanced-dependencies.md:7",
+        "advanced/advanced-dependencies.md:12",
+        "advanced/advanced-dependencies.md:17",
+        "tutorial/dependencies/dependencies-with-yield.md:12",
+        "tutorial/dependencies/dependencies-with-yield.md:13",
+        "tutorial/dependencies/dependencies-with-yield.md:1",
+        "tutorial/dependencies/dependencies-with-yield.md:14",
+        "advanced/advanced-dependencies.md:13",
+        "advanced/advanced-dependencies.md:14",
+        "advanced/advanced-dependencies.md:16"
+      ]
+    },
+    {
+      "id": "v1-023",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/bigger-applications.md:18",
+        "advanced/additional-responses.md:7",
+        "advanced/additional-responses.md:5",
+        "advanced/additional-status-codes.md:1",
+        "advanced/additional-responses.md:3",
+        "advanced/additional-responses.md:0",
+        "advanced/additional-responses.md:4",
+        "tutorial/bigger-applications.md:16",
+        "tutorial/frontend.md:3",
+        "advanced/additional-responses.md:10"
+      ]
+    },
+    {
+      "id": "v1-024",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.3333,
+        "ndcg@10": 0.5706
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/schema-extra-example.md:11",
+        "tutorial/schema-extra-example.md:5",
+        "tutorial/schema-extra-example.md:7",
+        "tutorial/schema-extra-example.md:9",
+        "tutorial/schema-extra-example.md:6",
+        "tutorial/schema-extra-example.md:10",
+        "tutorial/schema-extra-example.md:4",
+        "tutorial/schema-extra-example.md:8",
+        "tutorial/schema-extra-example.md:3",
+        "tutorial/schema-extra-example.md:2"
+      ]
+    },
+    {
+      "id": "v1-025",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/stream-json-lines.md:6",
+        "tutorial/stream-json-lines.md:7",
+        "tutorial/stream-json-lines.md:4",
+        "tutorial/stream-json-lines.md:0",
+        "tutorial/stream-json-lines.md:2",
+        "tutorial/stream-json-lines.md:5",
+        "advanced/stream-data.md:4",
+        "advanced/stream-data.md:0",
+        "tutorial/stream-json-lines.md:3",
+        "advanced/stream-data.md:2"
+      ]
+    },
+    {
+      "id": "v1-026",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.1667,
+        "ndcg@10": 0.3562
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/handling-errors.md:14",
+        "tutorial/handling-errors.md:11",
+        "tutorial/handling-errors.md:10",
+        "tutorial/handling-errors.md:0",
+        "tutorial/handling-errors.md:4",
+        "tutorial/handling-errors.md:13",
+        "tutorial/handling-errors.md:3",
+        "tutorial/handling-errors.md:15",
+        "tutorial/handling-errors.md:9",
+        "tutorial/path-params.md:3"
+      ]
+    },
+    {
+      "id": "v1-027",
+      "metrics": {
+        "recall@5": 0.5,
+        "recall@10": 1.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.4575
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/header-param-models.md:7",
+        "tutorial/header-param-models.md:1",
+        "alternatives.md:19",
+        "tutorial/header-param-models.md:0",
+        "features.md:12",
+        "tutorial/query-param-models.md:8",
+        "advanced/dataclasses.md:0",
+        "tutorial/header-param-models.md:3",
+        "tutorial/body-nested-models.md:14",
+        "tutorial/header-param-models.md:6"
+      ]
+    },
+    {
+      "id": "v1-028",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "fastapi-cli.md:4",
+        "deployment/concepts.md:11",
+        "fastapi-cli.md:5",
+        "deployment/concepts.md:7",
+        "deployment/concepts.md:8",
+        "index.md:9",
+        "deployment/manually.md:0",
+        "fastapi-cli.md:0",
+        "tutorial/sql-databases.md:26",
+        "tutorial/first-steps.md:17"
+      ]
+    },
+    {
+      "id": "v1-029",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/query-param-models.md:6",
+        "tutorial/header-param-models.md:5",
+        "tutorial/query-param-models.md:4",
+        "tutorial/cookie-param-models.md:4",
+        "tutorial/query-param-models.md:3",
+        "tutorial/query-param-models.md:5",
+        "tutorial/query-param-models.md:7",
+        "tutorial/request-form-models.md:3",
+        "tutorial/query-param-models.md:0",
+        "tutorial/response-model.md:25"
+      ]
+    },
+    {
+      "id": "v1-030",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "ai-development.md:7",
+        "ai-development.md:1",
+        "tutorial/dependencies/index.md:13",
+        "tutorial/index.md:4",
+        "ai-development.md:2",
+        "index.md:24",
+        "features.md:11",
+        "index.md:22",
+        "alternatives.md:20",
+        "index.md:0"
+      ]
+    },
+    {
+      "id": "v1-031",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/first-steps.md:4",
+        "tutorial/metadata.md:3",
+        "how-to/conditional-openapi.md:1",
+        "advanced/openapi-callbacks.md:6",
+        "how-to/custom-docs-ui-assets.md:22",
+        "tutorial/first-steps.md:3",
+        "index.md:12",
+        "how-to/custom-docs-ui-assets.md:0",
+        "index.md:11",
+        "advanced/openapi-callbacks.md:5"
+      ]
+    },
+    {
+      "id": "v1-032",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/generate-clients.md:16",
+        "tutorial/frontend.md:0",
+        "tutorial/frontend.md:2",
+        "ai-development.md:5",
+        "tutorial/frontend.md:4",
+        "tutorial/frontend.md:9",
+        "advanced/generate-clients.md:14",
+        "advanced/generate-clients.md:15",
+        "advanced/generate-clients.md:8",
+        "advanced/advanced-dependencies.md:17"
+      ]
+    },
+    {
+      "id": "v1-033",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/dependencies/sub-dependencies.md:4",
+        "advanced/advanced-dependencies.md:6",
+        "advanced/advanced-dependencies.md:9",
+        "advanced/advanced-dependencies.md:5",
+        "tutorial/dependencies/sub-dependencies.md:2",
+        "advanced/lifespan.md:4",
+        "tutorial/dependencies/sub-dependencies.md:3",
+        "tutorial/dependencies/sub-dependencies.md:0",
+        "tutorial/dependencies/sub-dependencies.md:1",
+        "async.md:25"
+      ]
+    },
+    {
+      "id": "v1-034",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "help-fastapi.md:4",
+        "deployment/versions.md:2",
+        "deployment/versions.md:4",
+        "tutorial/first-steps.md:10",
+        "about/index.md:0",
+        "tutorial/first-steps.md:11",
+        "tutorial/background-tasks.md:1",
+        "advanced/lifespan.md:1",
+        "deployment/versions.md:3",
+        "index.md:14"
+      ]
+    },
+    {
+      "id": "v1-035",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3869
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "how-to/custom-docs-ui-assets.md:21",
+        "how-to/custom-docs-ui-assets.md:4",
+        "tutorial/metadata.md:11",
+        "how-to/custom-docs-ui-assets.md:2",
+        "how-to/configure-swagger-ui.md:1",
+        "how-to/custom-docs-ui-assets.md:28",
+        "how-to/custom-docs-ui-assets.md:3",
+        "tutorial/first-steps.md:2",
+        "how-to/custom-docs-ui-assets.md:19",
+        "how-to/conditional-openapi.md:1"
+      ]
+    },
+    {
+      "id": "v1-053",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/extra-models.md:7",
+        "tutorial/response-model.md:1",
+        "tutorial/response-model.md:2",
+        "advanced/additional-responses.md:1",
+        "tutorial/response-model.md:0",
+        "advanced/additional-responses.md:4",
+        "advanced/additional-responses.md:10",
+        "tutorial/response-model.md:19",
+        "tutorial/extra-models.md:9",
+        "tutorial/response-model.md:3"
+      ]
+    },
+    {
+      "id": "v1-036",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "environment-variables.md:0",
+        "advanced/settings.md:11",
+        "advanced/settings.md:6",
+        "advanced/settings.md:8",
+        "advanced/settings.md:7",
+        "how-to/conditional-openapi.md:2",
+        "tutorial/frontend.md:6",
+        "advanced/settings.md:0",
+        "advanced/settings.md:4",
+        "ai-development.md:3"
+      ]
+    },
+    {
+      "id": "v1-037",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/security/oauth2-scopes.md:1",
+        "advanced/security/oauth2-scopes.md:0",
+        "tutorial/security/simple-oauth2.md:2",
+        "advanced/security/oauth2-scopes.md:56",
+        "advanced/security/oauth2-scopes.md:14",
+        "tutorial/security/oauth2-jwt.md:29",
+        "advanced/security/oauth2-scopes.md:27",
+        "advanced/security/oauth2-scopes.md:23",
+        "tutorial/security/first-steps.md:8",
+        "advanced/security/oauth2-scopes.md:22"
+      ]
+    },
+    {
+      "id": "v1-038",
+      "metrics": {
+        "recall@5": 0.5,
+        "recall@10": 0.5,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.6131
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/generate-clients.md:12",
+        "advanced/generate-clients.md:15",
+        "advanced/generate-clients.md:8",
+        "advanced/generate-clients.md:7",
+        "advanced/generate-clients.md:4",
+        "advanced/generate-clients.md:3",
+        "advanced/generate-clients.md:5",
+        "advanced/generate-clients.md:14",
+        "advanced/generate-clients.md:13",
+        "advanced/generate-clients.md:0"
+      ]
+    },
+    {
+      "id": "v1-039",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/dependencies/classes-as-dependencies.md:2",
+        "advanced/advanced-dependencies.md:1",
+        "tutorial/dependencies/classes-as-dependencies.md:3",
+        "tutorial/dependencies/classes-as-dependencies.md:1",
+        "tutorial/dependencies/index.md:3",
+        "tutorial/dependencies/classes-as-dependencies.md:4",
+        "tutorial/dependencies/sub-dependencies.md:1",
+        "tutorial/dependencies/classes-as-dependencies.md:5",
+        "tutorial/dependencies/classes-as-dependencies.md:6",
+        "tutorial/dependencies/dependencies-in-path-operation-decorators.md:4"
+      ]
+    },
+    {
+      "id": "v1-040",
+      "metrics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "index.md:0",
+        "tutorial/dependencies/index.md:0",
+        "index.md:2",
+        "features.md:8",
+        "tutorial/dependencies/index.md:14",
+        "index.md:3",
+        "tutorial/dependencies/index.md:1",
+        "deployment/cloud.md:1",
+        "tutorial/dependencies/index.md:13",
+        "alternatives.md:1"
+      ]
+    },
+    {
+      "id": "v1-041",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.3333,
+        "ndcg@10": 0.5
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/schema-extra-example.md:5",
+        "tutorial/body.md:4",
+        "tutorial/schema-extra-example.md:12",
+        "tutorial/schema-extra-example.md:14",
+        "advanced/using-request-directly.md:1",
+        "advanced/path-operation-advanced-configuration.md:8",
+        "tutorial/body.md:9",
+        "tutorial/body.md:10",
+        "tutorial/body-multiple-params.md:4",
+        "tutorial/schema-extra-example.md:2"
+      ]
+    },
+    {
+      "id": "v1-042",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/settings.md:16",
+        "advanced/settings.md:14",
+        "advanced/settings.md:19",
+        "advanced/settings.md:20",
+        "advanced/settings.md:15",
+        "advanced/settings.md:7",
+        "advanced/settings.md:11",
+        "advanced/settings.md:10",
+        "advanced/settings.md:17",
+        "advanced/settings.md:13"
+      ]
+    },
+    {
+      "id": "v1-043",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "deployment/docker.md:20",
+        "deployment/docker.md:23",
+        "deployment/docker.md:19",
+        "advanced/behind-a-proxy.md:0",
+        "deployment/concepts.md:1",
+        "deployment/https.md:14",
+        "deployment/https.md:19",
+        "deployment/https.md:17",
+        "deployment/https.md:6",
+        "tutorial/frontend.md:0"
+      ]
+    },
+    {
+      "id": "v1-044",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9197
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/behind-a-proxy.md:7",
+        "advanced/behind-a-proxy.md:15",
+        "advanced/behind-a-proxy.md:6",
+        "advanced/behind-a-proxy.md:9",
+        "advanced/behind-a-proxy.md:11",
+        "advanced/behind-a-proxy.md:14",
+        "advanced/behind-a-proxy.md:8",
+        "advanced/behind-a-proxy.md:10",
+        "advanced/behind-a-proxy.md:0",
+        "advanced/behind-a-proxy.md:3"
+      ]
+    },
+    {
+      "id": "v1-045",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/handling-errors.md:4",
+        "tutorial/handling-errors.md:2",
+        "tutorial/handling-errors.md:1",
+        "tutorial/handling-errors.md:3",
+        "tutorial/handling-errors.md:15",
+        "tutorial/handling-errors.md:12",
+        "tutorial/handling-errors.md:10",
+        "tutorial/testing.md:9",
+        "tutorial/dependencies/dependencies-with-yield.md:7",
+        "tutorial/schema-extra-example.md:9"
+      ]
+    },
+    {
+      "id": "v1-046",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/server-sent-events.md:6",
+        "tutorial/server-sent-events.md:2",
+        "tutorial/server-sent-events.md:4",
+        "tutorial/server-sent-events.md:0",
+        "tutorial/server-sent-events.md:9",
+        "tutorial/first-steps.md:12",
+        "tutorial/first-steps.md:13",
+        "tutorial/server-sent-events.md:7",
+        "tutorial/server-sent-events.md:1",
+        "tutorial/server-sent-events.md:8"
+      ]
+    },
+    {
+      "id": "v1-047",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.3333,
+        "ndcg@10": 0.5
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "how-to/custom-docs-ui-assets.md:28",
+        "how-to/custom-docs-ui-assets.md:12",
+        "how-to/custom-docs-ui-assets.md:0",
+        "how-to/custom-docs-ui-assets.md:11",
+        "how-to/custom-docs-ui-assets.md:1",
+        "how-to/custom-docs-ui-assets.md:22",
+        "how-to/custom-docs-ui-assets.md:5",
+        "how-to/custom-docs-ui-assets.md:14",
+        "how-to/custom-docs-ui-assets.md:25",
+        "how-to/custom-docs-ui-assets.md:16"
+      ]
+    },
+    {
+      "id": "v1-048",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/settings.md:8",
+        "advanced/settings.md:11",
+        "advanced/settings.md:10",
+        "tutorial/first-steps.md:7",
+        "advanced/settings.md:4",
+        "advanced/settings.md:15",
+        "advanced/settings.md:6",
+        "advanced/settings.md:12",
+        "advanced/settings.md:16",
+        "advanced/settings.md:5"
+      ]
+    },
+    {
+      "id": "v1-049",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md:7",
+        "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md:5",
+        "features.md:12",
+        "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md:9",
+        "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md:8",
+        "tutorial/body-nested-models.md:14",
+        "advanced/dataclasses.md:0",
+        "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md:0",
+        "how-to/separate-openapi-schemas.md:1",
+        "alternatives.md:19"
+      ]
+    },
+    {
+      "id": "v1-050",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "advanced/security/oauth2-scopes.md:15",
+        "tutorial/security/simple-oauth2.md:9",
+        "advanced/security/oauth2-scopes.md:39",
+        "advanced/security/oauth2-scopes.md:13",
+        "advanced/security/oauth2-scopes.md:33",
+        "advanced/security/oauth2-scopes.md:26",
+        "advanced/security/oauth2-scopes.md:51",
+        "advanced/security/oauth2-scopes.md:1",
+        "advanced/security/oauth2-scopes.md:23",
+        "advanced/security/oauth2-scopes.md:36"
+      ]
+    },
+    {
+      "id": "v1-051",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.6131
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "tutorial/security/index.md:3",
+        "deployment/https.md:3",
+        "deployment/https.md:2",
+        "tutorial/security/simple-oauth2.md:0",
+        "advanced/strict-content-type.md:3",
+        "deployment/https.md:10",
+        "tutorial/security/simple-oauth2.md:27",
+        "deployment/https.md:1",
+        "deployment/concepts.md:1",
+        "tutorial/security/oauth2-jwt.md:28"
+      ]
+    },
+    {
+      "id": "v1-052",
+      "metrics": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309
+      },
+      "unreachable": 0,
+      "retrieved": [
+        "async.md:10",
+        "async.md:9",
+        "async.md:7",
+        "async.md:8",
+        "async.md:11",
+        "async.md:12",
+        "advanced/async-tests.md:3",
+        "advanced/stream-data.md:2",
+        "tutorial/testing.md:2",
+        "about/index.md:0"
+      ]
+    }
+  ]
+}
