@@ -9,10 +9,8 @@
 # kind: lexical (shares the section's key terms), paraphrase (avoids them), multi_fact (needs
 # two facts), unanswerable, near_miss (the topic is in the corpus, the specific fact is not).
 #
-# Status: batch 1 (sample 1-18 and two unanswerable questions) and batch 2 (sample 19-35, v1-053
-# and three unanswerable questions) of 3 reviewed and accepted by the maintainer on 2026-12-18.
-# Batch 3 (sample 36-52 and three unanswerable questions) drafted with pooled alternatives,
-# pending review.
+# Status: complete. All three batches (sample 1-18, 19-35 with v1-053, 36-52, and eight
+# unanswerable questions) were reviewed and accepted by the maintainer on 2026-12-18.
 #
 # v1-015 was removed: it asked why response_model=PlaneItem | CarItem fails, which the docs claim
 # but which works on Python 3.10+, so its reference answer would penalise a correct answer. Its
