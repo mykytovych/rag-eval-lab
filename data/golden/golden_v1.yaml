@@ -11,6 +11,9 @@
 #
 # Status: batch 1 of 3 (sample 1-18 and two unanswerable questions) drafted with pooled
 # alternatives, pending review.
+#
+# v1-015 was removed: it asked why response_model=PlaneItem | CarItem fails, which the docs claim
+# but which works on Python 3.10+, so its reference answer would penalise a correct answer.
 version: v1
 items:
   - id: v1-001
@@ -222,19 +225,6 @@ items:
           - doc_id: advanced/openapi-callbacks.md
             anchor: add-the-callback-router
             quote: 'use the parameter callbacks in your API''s path operation decorator to pass the attribute .routes from that callback router'
-
-  - id: v1-015
-    question: Why do I get an error when I write response_model=PlaneItem | CarItem?
-    kind: lexical
-    reference_answer: >-
-      response_model receives a value, not a type annotation, so Python tries to evaluate
-      PlaneItem | CarItem as an operation between the classes. The docs recommend
-      Union[PlaneItem, CarItem] there, even on Python 3.10.
-    evidence:
-      - alternatives:
-          - doc_id: tutorial/extra-models.md
-            anchor: union-in-python-3-10
-            quote: 'if we put that in the assignment response_model=PlaneItem | CarItem we would get an error'
 
   - id: v1-016
     question: Who builds FastAPI Cloud, and how is it related to the FastAPI open source project?
