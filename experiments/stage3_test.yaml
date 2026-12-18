@@ -1,0 +1,15 @@
+# Stage 3 retrieval grid on the test set (golden v1): the numbers reported in the README.
+# Same grid as stage3_dev.yaml; nothing was tuned on v1 (ADR-010).
+name: stage3_test
+golden: data/golden/golden_v1.yaml
+baseline: heading-384_bm25
+query_instruction: true
+grid:
+  chunking:
+    - {strategy: heading, max_tokens: 256}
+    - {strategy: heading, max_tokens: 384}
+    - {strategy: heading, max_tokens: 510} # the embedder's limit (512 minus [CLS] and [SEP])
+    - {strategy: fixed, max_tokens: 256, overlap: 32}
+    - {strategy: fixed, max_tokens: 510, overlap: 64}
+  retriever: [bm25, dense, hybrid]
+  reranker: [false, true]
