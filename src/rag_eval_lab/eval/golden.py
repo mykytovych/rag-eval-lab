@@ -24,6 +24,10 @@ class Location(BaseModel):
     anchor: str
     quote: str
 
+    def found_in(self, doc_id: str, normalized_text: str) -> bool:
+        """Whether a chunk of page `doc_id`, with text already normalized, holds the quote."""
+        return doc_id == self.doc_id and normalize(self.quote) in normalized_text
+
 
 class Fact(BaseModel):
     """Something the answer needs. Finding any one of its locations is enough."""

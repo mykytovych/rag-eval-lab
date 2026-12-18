@@ -50,11 +50,7 @@ def evaluate_retrieval(
         # Chunks holding each location's quote, then per fact the union over its alternatives.
         located = [
             [
-                {
-                    cid
-                    for cid, doc_id, text in texts
-                    if doc_id == loc.doc_id and normalize(loc.quote) in text
-                }
+                {cid for cid, doc_id, text in texts if loc.found_in(doc_id, text)}
                 for loc in fact.alternatives
             ]
             for fact in item.evidence
