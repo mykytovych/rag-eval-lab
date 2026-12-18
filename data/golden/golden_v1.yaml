@@ -11,6 +11,8 @@
 #
 # Status: batch 1 (sample 1-18 and two unanswerable questions) and batch 2 (sample 19-35, v1-053
 # and three unanswerable questions) of 3 reviewed and accepted by the maintainer on 2026-12-18.
+# Batch 3 (sample 36-52 and three unanswerable questions) drafted with pooled alternatives,
+# pending review.
 #
 # v1-015 was removed: it asked why response_model=PlaneItem | CarItem fails, which the docs claim
 # but which works on Python 3.10+, so its reference answer would penalise a correct answer. Its
@@ -575,3 +577,275 @@ items:
     reference_answer: >-
       The documentation does not say. It mentions streaming logs from FastAPI Cloud but not how
       long they are kept.
+
+  - id: v1-036
+    question: What kind of configuration do FastAPI applications usually keep in environment variables?
+    kind: lexical
+    reference_answer: >-
+      Values that live outside the Python code, in the operating system, such as database URLs,
+      email credentials and secret keys.
+    evidence:
+      - alternatives:
+          - doc_id: environment-variables.md
+            anchor: environment-variables
+            quote: 'FastAPI applications commonly use environment variables for configuration such as database URLs, email credentials, and secret keys.'
+          - doc_id: advanced/settings.md
+            anchor: settings-and-environment-variables
+            quote: 'your application could need some external settings or configurations, for example secret keys, database credentials, credentials for email services'
+
+  - id: v1-037
+    question: Is a permission name like https://www.googleapis.com/auth/drive valid as an OAuth2 scope?
+    kind: paraphrase
+    reference_answer: >-
+      Yes. A scope is just a string without spaces; it can contain characters like ':' or be a
+      URL. Google uses that exact URL as a scope.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/security/oauth2-scopes.md
+            anchor: oauth2-scopes-and-openapi
+            quote: 'It doesn''t matter if it has other characters like : or if it is a URL.'
+          - doc_id: tutorial/security/simple-oauth2.md
+            anchor: scope
+            quote: 'It doesn''t matter if it has other characters like : or if it is a URL.'
+
+  - id: v1-038
+    question: How do I get shorter method names in a generated TypeScript client, and what do the names look like afterwards?
+    kind: multi_fact
+    reference_answer: >-
+      Write a custom function that builds the unique ID from the route's tag and function name and
+      pass it to FastAPI as generate_unique_id_function. The client's method names then have the
+      tag followed by the function name, without the URL path or HTTP method.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/generate-clients.md
+            anchor: custom-generate-unique-id-function
+            quote: 'You can then pass that custom function to FastAPI as the generate_unique_id_function parameter'
+      - alternatives:
+          - doc_id: advanced/generate-clients.md
+            anchor: generate-a-typescript-client-with-custom-operation-ids
+            quote: 'the method names now have the tag and then the function name'
+
+  - id: v1-039
+    question: What is a "callable" in Python, as the dependencies tutorial defines it?
+    kind: lexical
+    reference_answer: >-
+      Anything that Python can call like a function, for example something() or
+      something(some_argument, some_keyword_argument="foo"), even if it is not a function.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/dependencies/classes-as-dependencies.md
+            anchor: what-makes-a-dependency
+            quote: 'A "callable" in Python is anything that Python can "call" like a function.'
+
+  - id: v1-040
+    question: Other frameworks talk about "providers", "services" or "injectables"; what is the equivalent idea in FastAPI?
+    kind: paraphrase
+    reference_answer: >-
+      FastAPI's dependency injection system: you declare that a path operation function depends on
+      something, and FastAPI runs it first and injects the result. Resources, providers, services,
+      injectables and components are other names for the same idea.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/dependencies/index.md
+            anchor: simple-usage
+            quote: 'Other common terms for this same idea of "dependency injection" are: resources providers services injectables components'
+
+  - id: v1-041
+    question: Before FastAPI 0.99.0, where did examples passed to Query() or Body() end up in the OpenAPI schema?
+    kind: lexical
+    reference_answer: >-
+      They were added directly to the path operation declaration in OpenAPI, not to the JSON
+      Schema of the data. From 0.99.0, which uses OpenAPI 3.1.0, they are included in JSON Schema.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/schema-extra-example.md
+            anchor: pydantic-and-fastapi-examples
+            quote: 'they were added directly to the path operation declaration in OpenAPI'
+          - doc_id: tutorial/schema-extra-example.md
+            anchor: technical-details
+            quote: 'OpenAPI also added example and examples fields to other parts of the specification'
+
+  - id: v1-042
+    question: My settings dependency reads the .env file again on every request; how do I make it load only once?
+    kind: paraphrase
+    reference_answer: >-
+      Decorate the get_settings() dependency with @lru_cache from functools. The Settings object is
+      then created on the first call and the same object is returned afterwards, and the
+      dependency can still be overridden in tests.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/settings.md
+            anchor: creating-the-settings-only-once-with-lru-cache
+            quote: 'the Settings object will be created only once, the first time it''s called'
+          - doc_id: advanced/settings.md
+            anchor: recap
+            quote: 'Using @lru_cache lets you avoid reading the dotenv file again and again for each request'
+
+  - id: v1-043
+    question: In a container deployment, what usually sits on the public port in front of my app containers, and does it also handle HTTPS?
+    kind: paraphrase
+    reference_answer: >-
+      A load balancer that receives the requests and distributes them among the workers. It is
+      usually the same component as the TLS termination proxy that handles HTTPS.
+    evidence:
+      - alternatives:
+          - doc_id: deployment/docker.md
+            anchor: load-balancer
+            quote: 'The same TLS Termination Proxy component used for HTTPS would probably also be a Load Balancer.'
+
+  - id: v1-044
+    question: My proxy serves the app under /api/v1 and strips that prefix before forwarding; why does /docs fail to load, and how do I fix it?
+    kind: multi_fact
+    reference_answer: >-
+      The docs UI fetches the schema from /openapi.json instead of /api/v1/openapi.json, so it
+      cannot load it. Start the server with the root path option, for example
+      fastapi run main.py --root-path /api/v1.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/behind-a-proxy.md
+            anchor: proxy-with-a-stripped-path-prefix
+            quote: 'would try to reach /openapi.json and wouldn''t be able to get the OpenAPI schema'
+      - alternatives:
+          - doc_id: advanced/behind-a-proxy.md
+            anchor: providing-the-root-path
+            quote: 'you can use the command line option --root-path like'
+          - doc_id: advanced/behind-a-proxy.md
+            anchor: proxy-with-a-stripped-path-prefix
+            quote: 'In these cases you can configure the server with fastapi run --root-path.'
+
+  - id: v1-045
+    question: Can the detail of an HTTPException be a dict instead of a string?
+    kind: lexical
+    reference_answer: >-
+      Yes. detail accepts any value that can be converted to JSON, such as a dict or a list, and
+      FastAPI converts it to JSON.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/handling-errors.md
+            anchor: the-resulting-response
+            quote: 'you can pass any value that can be converted to JSON as the parameter detail, not only str'
+
+  - id: v1-046
+    question: How do I send Server-Sent Events from a path operation, and where does each yielded item go in the event?
+    kind: lexical
+    reference_answer: >-
+      Use yield in the path operation function and set response_class=EventSourceResponse,
+      imported from fastapi.sse. Each yielded item is encoded as JSON and sent in the data: field
+      of an SSE event.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/server-sent-events.md
+            anchor: stream-sse-with-fastapi
+            quote: 'Each yielded item is encoded as JSON and sent in the data: field of an SSE event.'
+
+  - id: v1-047
+    question: My API docs must work on a network without internet access; where does the docs page load its JavaScript and CSS from, and can I change that?
+    kind: paraphrase
+    reference_answer: >-
+      Swagger UI and ReDoc load their JavaScript and CSS from a CDN by default. You can configure
+      a different CDN or serve the files yourself.
+    evidence:
+      - alternatives:
+          - doc_id: how-to/custom-docs-ui-assets.md
+            anchor: custom-docs-ui-static-assets-self-hosting
+            quote: 'By default, those files are served from a CDN. But it''s possible to customize it'
+
+  - id: v1-048
+    question: Can I keep my Settings object in a separate config.py module and import it into main.py?
+    kind: lexical
+    reference_answer: >-
+      Yes. Create settings = Settings() in config.py and import it from main.py; the package also
+      needs an __init__.py file.
+    evidence:
+      - alternatives:
+          - doc_id: advanced/settings.md
+            anchor: settings-in-another-module
+            quote: 'You could put those settings in another module file'
+
+  - id: v1-049
+    question: Was it ever possible to use a Pydantic v1 input model and a Pydantic v2 response model in the same endpoint, and does that still work in current FastAPI?
+    kind: multi_fact
+    reference_answer: >-
+      Yes, as a temporary migration aid: FastAPI 0.119.0 to 0.127.x allowed separate Pydantic v1
+      and v2 models in one app, even in the same path operation. It was removed in FastAPI 0.128.0;
+      current versions require Pydantic v2 models.
+    evidence:
+      - alternatives:
+          - doc_id: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md
+            anchor: pydantic-v1-and-v2-on-the-same-app
+            quote: 'it''s even possible to have both Pydantic v1 and v2 models in the same path operation'
+      - alternatives:
+          - doc_id: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md
+            anchor: migrate-in-steps
+            quote: 'only works in FastAPI 0.119.0 to 0.127.x. It was removed in FastAPI 0.128.0'
+          - doc_id: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md
+            anchor: migrate-from-pydantic-v1-to-pydantic-v2
+            quote: 'FastAPI 0.128.0 dropped support for pydantic.v1 as well, so the latest versions of FastAPI require Pydantic v2.'
+          - doc_id: how-to/migrate-from-pydantic-v1-to-pydantic-v2.md
+            anchor: fastapi-support-for-pydantic-v1-in-v2
+            quote: 'In current versions of FastAPI, using a pydantic.v1 model in your app will raise an error.'
+
+  - id: v1-050
+    question: How do I read the requested scopes as a list from OAuth2PasswordRequestForm?
+    kind: lexical
+    reference_answer: >-
+      Use its scopes attribute, a list with one string per scope sent. It has no scope attribute
+      with the raw space-separated string.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/security/simple-oauth2.md
+            anchor: use-the-form-data
+            quote: 'it will have a scopes attribute with the actual list of strings for each scope sent'
+          - doc_id: advanced/security/oauth2-scopes.md
+            anchor: jwt-token-with-scopes
+            quote: 'It includes a property scopes with a list of str, with each scope it received in the request.'
+
+  - id: v1-051
+    question: Does OAuth2 itself encrypt the communication, and how can I get the needed HTTPS certificates for free?
+    kind: multi_fact
+    reference_answer: >-
+      No. Unlike OAuth 1, OAuth2 does not specify encryption and expects the application to be
+      served over HTTPS. Let's Encrypt provides HTTPS certificates for free and automates their
+      renewal.
+    evidence:
+      - alternatives:
+          - doc_id: tutorial/security/index.md
+            anchor: oauth-1
+            quote: 'OAuth2 doesn''t specify how to encrypt the communication, it expects you to have your application served with HTTPS.'
+      - alternatives:
+          - doc_id: deployment/https.md
+            anchor: lets-encrypt
+            quote: 'It provides HTTPS certificates for free, in an automated way.'
+          - doc_id: tutorial/security/index.md
+            anchor: oauth-1
+            quote: 'you will see how to set up HTTPS for free, using Traefik and Let''s Encrypt'
+
+  - id: v1-052
+    question: In the async docs' fast-food story, why are 8 cashiers who also cook not a better experience for the customer?
+    kind: paraphrase
+    reference_answer: >-
+      Each cashier cooks the order before taking the next one, so customers wait in front of the
+      counter for their burgers and cannot do anything else. The work is synchronous, so most of
+      the time is spent waiting even with more processors.
+    evidence:
+      - alternatives:
+          - doc_id: async.md
+            anchor: parallel-burgers
+            quote: 'This is "synchronous" work, you are "synchronized" with the cashier/cook'
+
+  - id: v1-u06
+    question: How do I deploy a FastAPI app to Google Cloud Run?
+    kind: unanswerable
+    reference_answer: The documentation does not cover Google Cloud Run.
+
+  - id: v1-u07
+    question: How do I consume messages from a Kafka topic inside a FastAPI application?
+    kind: unanswerable
+    reference_answer: The documentation does not cover Kafka.
+
+  - id: v1-u08
+    question: What is the maximum length of an OAuth2 scope string that FastAPI accepts?
+    kind: near_miss
+    reference_answer: >-
+      The documentation does not give a maximum length. It only says a scope is a string without
+      spaces.
