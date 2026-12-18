@@ -14,7 +14,7 @@
     "embedding_model": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
   },
   "provenance": {
-    "git_commit": "2cc10f63acb9637ea45bd34c451b3b46775a25d7",
+    "git_commit": "a3ed595d328b48f8b344c57857beb997e00ff6f9",
     "git_dirty": false,
     "golden_path": "data/golden/golden_v1.yaml",
     "golden_version": "v1",
@@ -64,6 +64,32 @@
       "mean": 0.0054,
       "low": -0.0799,
       "high": 0.092
+    }
+  },
+  "by_kind": {
+    "lexical": {
+      "questions": 20,
+      "ndcg@10": {
+        "mean": 0.8386,
+        "low": 0.7326,
+        "high": 0.9325
+      }
+    },
+    "multi_fact": {
+      "questions": 9,
+      "ndcg@10": {
+        "mean": 0.5623,
+        "low": 0.4088,
+        "high": 0.717
+      }
+    },
+    "paraphrase": {
+      "questions": 23,
+      "ndcg@10": {
+        "mean": 0.5972,
+        "low": 0.4705,
+        "high": 0.7264
+      }
     }
   },
   "per_question": [
