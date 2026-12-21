@@ -1,0 +1,45 @@
+# Ollama for generation and judging (ADR-001), isolated as ADR-002 requires: official image
+# pinned by digest, published on 127.0.0.1 only, non-root, no extra privileges.
+#
+#   docker compose up -d
+#   docker compose exec ollama ollama pull <model>
+#   docker compose down        # add -v to delete the downloaded models too
+
+services:
+  # Named volumes are created owned by root; hand the model directory to the non-root user once.
+  ollama-volume-owner:
+    image: &ollama ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60
+    user: root
+    entrypoint: ["chown", "1000:1000", "/data"]
+    network_mode: none
+    volumes:
+      - ollama-data:/data
+
+  ollama:
+    image: *ollama
+    user: "1000:1000"
+    environment:
+      HOME: /data # Ollama keeps its key and models under ~/.ollama
+      OLLAMA_NO_CLOUD: "true" # cloud models would send prompts to ollama.com
+      OLLAMA_MAX_LOADED_MODELS: "1" # a 16 GB laptop cannot hold several models at once
+    mem_limit: 6g # past this only Ollama is killed, not the Docker VM
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    depends_on:
+      ollama-volume-owner:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  ollama-data:
