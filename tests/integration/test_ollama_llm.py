@@ -57,6 +57,14 @@ def test_complete_sends_one_deterministic_chat_request(server: str) -> None:
     }
 
 
+def test_think_is_sent_only_when_set(server: str) -> None:
+    OllamaLLM("m", base_url=server, think=False).complete("s", "u")
+    OllamaLLM("m", base_url=server).complete("s", "u")
+    first, second = (r["body"] for r in StubOllama.requests)
+    assert first["think"] is False
+    assert "think" not in second
+
+
 def test_an_error_status_is_reported_with_the_server_message(server: str) -> None:
     StubOllama.status = 404
     with pytest.raises(RuntimeError, match=r"404.*model not found"):

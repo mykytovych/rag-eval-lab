@@ -24,16 +24,24 @@ class LLM(Protocol):
 class OllamaLLM:
     """A model served by a local Ollama, called through `/api/chat` without streaming."""
 
-    def __init__(self, model: str, base_url: str = DEFAULT_URL, timeout: float = 600.0) -> None:
+    def __init__(
+        self,
+        model: str,
+        base_url: str = DEFAULT_URL,
+        timeout: float = 600.0,
+        think: bool | None = None,
+    ) -> None:
+        """`think` switches a reasoning model's thinking on or off; None keeps its default."""
         parts = urlsplit(base_url)
         if parts.scheme != "http" or parts.hostname not in _LOCAL_HOSTS:
             raise ValueError(f"Ollama must run on http://127.0.0.1 or localhost, not {base_url}")
         self.model_id = model
         self._url = base_url.rstrip("/") + "/api/chat"
         self._timeout = timeout
+        self._think = think
 
     def complete(self, system: str, user: str) -> str:
-        body = {
+        body: dict[str, object] = {
             "model": self.model_id,
             "messages": [
                 {"role": "system", "content": system},
@@ -42,6 +50,8 @@ class OllamaLLM:
             "stream": False,
             "options": {"temperature": 0, "seed": 0, "num_ctx": NUM_CTX},
         }
+        if self._think is not None:
+            body["think"] = self._think
         request = urllib.request.Request(  # noqa: S310 - the URL is checked to be local above
             self._url,
             data=json.dumps(body).encode("utf-8"),
