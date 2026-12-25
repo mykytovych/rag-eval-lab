@@ -10,8 +10,8 @@ runner, cost/latency tracing, caching and a CI regression gate.
 Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
-> **Status:** stage 3 of 7: retrieval is measured on a reviewed 60-question test set (results
-> below). No answers yet: generation, the LLM judge and the API come in later stages.
+> **Status:** stage 4 of 7, in progress: retrieval is measured on a reviewed 60-question test set
+> (results below), and `ask` answers with sources. Answer quality is not measured yet.
 
 ## Usage
 
@@ -25,6 +25,20 @@ The first run downloads the pinned docs snapshot (about 4 MB, via git) and the e
 (about 135 MB, SHA-256 verified) into `data/`. Each configuration gets its own index in
 `data/index/<strategy>-<size>[-<overlap>]/`. Re-running is incremental: only pages whose cleaned
 text changed are re-chunked and re-embedded.
+
+Ask a question. Answers come from a local model served by Ollama in Docker, bound to `127.0.0.1`
+([compose.yaml](compose.yaml); it expects an NVIDIA GPU). The image is about 3.5 GB and the model
+2.2 GB ([ADR-018](docs/decisions/018-generator-model.md)):
+
+```bash
+docker compose up -d
+docker compose exec ollama ollama pull granite4.2:3b
+uv run rag-eval-lab ask "How do I return a 404 error to the client?"
+```
+
+The answer cites numbered excerpts and lists their pages; if the docs do not cover the question,
+it says so ([ADR-015](docs/decisions/015-answer-and-citation-format.md)). Expect about a minute
+per answer on a 4 GB GPU.
 
 Evaluate one retriever (`bm25`, `dense` or `hybrid`, optionally with `--rerank`) on a golden
 set, or a whole experiment grid from a YAML file:
@@ -133,5 +147,6 @@ Architecture decision records live in [docs/decisions](docs/decisions/).
   downloaded at commit `37949d8` (tag `0.168.1`) and not redistributed in this repository.
 - Embedding model: [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5),
   MIT License, downloaded at a pinned revision.
+- Generator and judge: `granite4.2:3b` and `qwen3:4b` from the Ollama library, both Apache-2.0.
 - Reranker: [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2),
   Apache-2.0, downloaded at a pinned revision.
