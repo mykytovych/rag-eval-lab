@@ -8,9 +8,13 @@ from urllib.parse import urlsplit
 
 DEFAULT_URL = "http://127.0.0.1:11434"
 _LOCAL_HOSTS = {"127.0.0.1", "localhost"}
-# Ollama silently truncates prompts longer than its context window, so it is set explicitly:
-# room for the instructions, five chunks of up to 510 tokens and the answer.
-NUM_CTX = 8192
+# Ollama silently truncates what does not fit its context window, so it is set explicitly.
+# Prompts are at most about 2000 tokens; the rest is for the model's thinking, which overflowed
+# 4096 on 2 of 18 dev requests (ADR-018).
+NUM_CTX = 6144
+
+GENERATOR_MODEL = "granite4.2:3b"  # ADR-018
+JUDGE_MODEL = "qwen3:4b"  # ADR-019
 
 
 class LLM(Protocol):
