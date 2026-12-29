@@ -42,10 +42,13 @@ class OllamaLLM:
         timeout: float = 600.0,
         think: bool | None = None,
         gpu_layers: int | None = None,
+        num_ctx: int = NUM_CTX,
+        max_reply_tokens: int = MAX_REPLY_TOKENS,
     ) -> None:
         """`think` switches a reasoning model's thinking on or off; None keeps its default.
 
         `gpu_layers` is how many layers go to the GPU; None lets Ollama decide, cautiously.
+        The prompt and `max_reply_tokens` together must fit into `num_ctx`.
         """
         parts = urlsplit(base_url)
         if parts.scheme != "http" or parts.hostname not in _LOCAL_HOSTS:
@@ -55,13 +58,15 @@ class OllamaLLM:
         self._timeout = timeout
         self._think = think
         self._gpu_layers = gpu_layers
+        self._num_ctx = num_ctx
+        self._max_reply_tokens = max_reply_tokens
 
     def complete(self, system: str, user: str) -> str:
         options = {
             "temperature": 0,
             "seed": 0,
-            "num_ctx": NUM_CTX,
-            "num_predict": MAX_REPLY_TOKENS,
+            "num_ctx": self._num_ctx,
+            "num_predict": self._max_reply_tokens,
         }
         if self._gpu_layers is not None:
             options["num_gpu"] = self._gpu_layers
@@ -97,6 +102,6 @@ class OllamaLLM:
             ) from error
         if reply["done_reason"] == "length":
             raise UnfinishedReplyError(
-                f"{self.model_id} did not finish within {MAX_REPLY_TOKENS} tokens"
+                f"{self.model_id} did not finish within {self._max_reply_tokens} tokens"
             )
         return str(reply["message"]["content"])

@@ -21,9 +21,13 @@ from rag_eval_lab.index import load_index
 from rag_eval_lab.llm import JUDGE_MODEL, OllamaLLM, UnfinishedReplyError
 
 # All layers of the judge. Ollama puts only 23 of 37 on a 4 GB GPU, and the rest slows down as the
-# reply grows: 4.5 tokens/s near the end of the context instead of 32. With all 37 about 0.5 GB of
-# the GPU stays free; lower this if the model does not load.
+# reply grows: 4.5 tokens/s near the end of the context instead of 32. With all 37 and the context
+# below about 0.25 GB of the GPU stays free; lower this if the model does not load.
 GPU_LAYERS = 37
+# The judge thinks longer than the generator: 11 of 49 replies did not finish within 4096 tokens.
+# Its prompts are at most about 1500 tokens.
+NUM_CTX = 8192
+MAX_REPLY_TOKENS = 6144
 
 
 def main(golden_path: Path, run_dir: Path) -> None:
@@ -34,7 +38,12 @@ def main(golden_path: Path, run_dir: Path) -> None:
     answers = load_judgeable(
         run_dir / "answers.jsonl", load_golden(golden_path).items, index.chunks
     )
-    llm = OllamaLLM(JUDGE_MODEL, gpu_layers=GPU_LAYERS)
+    llm = OllamaLLM(
+        JUDGE_MODEL,
+        gpu_layers=GPU_LAYERS,
+        num_ctx=NUM_CTX,
+        max_reply_tokens=MAX_REPLY_TOKENS,
+    )
 
     out = run_dir / "verdicts.jsonl"
     lines = out.read_text(encoding="utf-8").splitlines() if out.exists() else []

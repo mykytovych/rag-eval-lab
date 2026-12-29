@@ -27,3 +27,14 @@ Option a, `qwen3:4b` (Ollama ID `359d7dd4bcda`, Apache-2.0) with its default thi
   the reply.
 - If agreement with the manual labels is poor, option c is the next step, checked on the same
   labels.
+
+## Update 2026-12-29: a longer reply limit for the judge
+
+With the limit of ADR-018 (4096 tokens) the judge did not finish on 11 of 49 answers, 5 of them
+among the 30 labelled by hand. Three of the 11 were tried again with a limit of 6144 tokens: all
+finished, after 4303 to 5854 tokens. Leaving the 11 out would drop the answers that the judge
+finds hardest and could make its agreement with the labels look better than it is.
+
+The judge now gets 6144 tokens for the reply in an 8192-token context; its prompts are at most
+about 1500 tokens. Only the 11 unfinished answers were judged again: the other replies had ended
+before the old limit. All 37 layers still fit the GPU, with about 0.25 GB free.

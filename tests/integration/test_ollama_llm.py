@@ -87,6 +87,13 @@ def test_gpu_layers_are_sent_only_when_set(server: str) -> None:
     assert "num_gpu" not in second
 
 
+def test_context_and_reply_limit_can_be_set(server: str) -> None:
+    OllamaLLM("m", base_url=server, num_ctx=8192, max_reply_tokens=6144).complete("s", "u")
+    (request,) = StubOllama.requests
+    assert request["body"]["options"]["num_ctx"] == 8192
+    assert request["body"]["options"]["num_predict"] == 6144
+
+
 def test_a_slow_reply_is_reported_as_a_timeout(server: str) -> None:
     StubOllama.delay = 0.5
     with pytest.raises(RuntimeError, match="did not reply within"):
