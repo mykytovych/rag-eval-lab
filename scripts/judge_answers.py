@@ -1,0 +1,59 @@
+"""Judge the saved answers of a run with the judge of ADR-019.
+
+Usage: uv run python scripts/judge_answers.py GOLDEN_YAML RUN_DIR
+
+Reads RUN_DIR/answers.jsonl and appends to RUN_DIR/verdicts.jsonl, so an interrupted run continues
+where it stopped. Refusals and failed answers are not judged. A verdict is null if the judge did
+not finish or its reply cannot be read. Verdicts are not printed: the answers are labelled by hand
+without seeing them (ADR-017).
+"""
+
+import json
+import sys
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+from rag_eval_lab.eval.golden import load_golden
+from rag_eval_lab.eval.judge import judge_answer
+from rag_eval_lab.eval.labelling import load_judgeable
+from rag_eval_lab.index import load_index
+from rag_eval_lab.llm import JUDGE_MODEL, OllamaLLM, UnfinishedReplyError
+
+
+def main(golden_path: Path, run_dir: Path) -> None:
+    run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    index = load_index(Path("data/index") / run["index"])
+    if index is None:
+        raise SystemExit(f"no index {run['index']}; run `rag-eval-lab ingest` first")
+    answers = load_judgeable(
+        run_dir / "answers.jsonl", load_golden(golden_path).items, index.chunks
+    )
+    llm = OllamaLLM(JUDGE_MODEL)
+
+    out = run_dir / "verdicts.jsonl"
+    lines = out.read_text(encoding="utf-8").splitlines() if out.exists() else []
+    done = {json.loads(line)["id"] for line in lines}
+    for n, (item, generated) in enumerate(answers, 1):
+        if item.id in done:
+            continue
+        started = time.perf_counter()
+        try:
+            verdict = judge_answer(llm, item, generated)
+        except UnfinishedReplyError:
+            verdict = None
+        record = {
+            "id": item.id,
+            "judge": llm.model_id,
+            "verdict": asdict(verdict) if verdict else None,
+            "seconds": round(time.perf_counter() - started, 1),
+        }
+        with out.open("a", encoding="utf-8", newline="\n") as file:
+            file.write(json.dumps(record) + "\n")
+        print(f"{n}/{len(answers)} {item.id}: {record['seconds']}s", flush=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit(__doc__)
+    main(Path(sys.argv[1]), Path(sys.argv[2]))
