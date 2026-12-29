@@ -1,0 +1,1346 @@
+# Label each answer without looking at the judge's verdicts (verdicts.jsonl).
+# Fill in `correct` and `grounded` with yes or no; `note` is optional.
+#
+# correct:  yes if the answer agrees with the reference on everything the question asks.
+#           Different wording and additional true details are fine.
+#           no if it contradicts the reference or misses something the question asks for.
+# grounded: yes if every claim in the answer is stated in or follows directly from the excerpts.
+#           no if any claim is not supported by them, even if it is true.
+
+- id: v1-009
+  question: Am I forced to use a particular database or ORM with FastAPI?
+  reference_answer: No. FastAPI works with any SQL or NoSQL database library. The tutorial uses SQLModel
+    with SQLite, but that is an example, not a requirement.
+  answer: No, FastAPI does not force you to use a particular database or ORM [1]. You may use any database
+    supported by SQLAlchemy or any other ORM you like [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/sql-databases.md': |-
+      SQL (Relational) Databases
+
+      **FastAPI** doesn't require you to use a SQL (relational) database. But you can use **any database** that you want.
+
+      Here we'll see an example using SQLModel.
+
+      **SQLModel** is built on top of SQLAlchemy and Pydantic. It was made by the same author of **FastAPI** to be the perfect match for FastAPI applications that need to use **SQL databases**.
+
+      Tip:
+
+      You could use any other SQL or NoSQL database library you want (in some cases called "ORMs"), FastAPI doesn't force you to use anything. 😎
+
+      As SQLModel is based on SQLAlchemy, you can easily use **any database supported** by SQLAlchemy (which makes them also supported by SQLModel), like:
+
+      * PostgreSQL
+      * MySQL
+      * SQLite
+      * Oracle
+      * Microsoft SQL Server, etc.
+
+      In this example, we'll use **SQLite**, because it uses a single file and Python has integrated support. So, you can copy this example and run it as is.
+
+      Later, for your production application, you might want to use a database server like **PostgreSQL**.
+
+      Tip:
+
+      There is an official project generator with **FastAPI** and **PostgreSQL** including a frontend and more tools: https://github.com/fastapi/full-stack-fastapi-template
+
+      This is a very simple and short tutorial, if you want to learn about databases in general, about SQL, or more advanced features, go to the SQLModel docs.
+
+- id: v1-042
+  question: My settings dependency reads the .env file again on every request; how do I make it load only
+    once?
+  reference_answer: Decorate the get_settings() dependency with @lru_cache from functools. The Settings
+    object is then created on the first call and the same object is returned afterwards, and the dependency
+    can still be overridden in tests.
+  answer: Wrap the dependency function with @lru_cache so the Settings object is created only once and
+    reused for all requests [1][2]. This prevents the .env file from being read on every request, as described
+    in the documentation [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] advanced/settings.md': |-
+      Settings and Environment Variables > Reading a `.env` file > Creating the `Settings` only once with `lru_cache`
+
+      Reading a file from disk is normally a costly (slow) operation, so you probably want to do it only once and then reuse the same settings object, instead of reading it for each request.
+
+      But every time we do:
+
+      ```python
+      Settings()
+      ```
+
+      a new `Settings` object would be created, and at creation it would read the `.env` file again.
+
+      If the dependency function was just like:
+
+      ```python
+      def get_settings():
+          return Settings()
+      ```
+
+      we would create that object for each request, and we would be reading the `.env` file for each request. ⚠️
+
+      But as we are using the `@lru_cache` decorator on top, the `Settings` object will be created only once, the first time it's called. ✔️
+
+      ```python
+      from functools import lru_cache
+      from typing import Annotated
+
+      from fastapi import Depends, FastAPI
+
+      from . import config
+
+      app = FastAPI()
+
+      @lru_cache
+      def get_settings():
+          return config.Settings()
+
+      @app.get("/info")
+      async def info(settings: Annotated[config.Settings, Depends(get_settings)]):
+          return {
+              "app_name": settings.app_name,
+              "admin_email": settings.admin_email,
+              "items_per_user": settings.items_per_user,
+          }
+      ```
+    '[2] advanced/settings.md': |-
+      Settings and Environment Variables > Reading a `.env` file > Creating the `Settings` only once with `lru_cache`
+
+      Then for any subsequent call of `get_settings()` in the dependencies for the next requests, instead of executing the internal code of `get_settings()` and creating a new `Settings` object, it will return the same object that was returned on the first call, again and again.
+
+      #### `lru_cache` Technical Details
+
+      `@lru_cache` modifies the function it decorates to return the same value that was returned the first time, instead of computing it again, executing the code of the function every time.
+
+      So, the function below it will be executed once for each combination of arguments. And then the values returned by each of those combinations of arguments will be used again and again whenever the function is called with exactly the same combination of arguments.
+
+      For example, if you have a function:
+
+      ```python
+      @lru_cache
+      def say_hi(name: str, salutation: str = "Ms."):
+          return f"Hello {salutation} {name}"
+      ```
+
+      your program could execute like this:
+
+- id: v1-022
+  question: With a concurrency limit on a dependency that uses yield, how can I free the slot before the
+    response is sent instead of after?
+  reference_answer: Give the dependency scope="function". Its exit code then runs when the path operation
+    function finishes, before the response is sent. With the default scope="request" it runs after the
+    response is sent, so the slot is held until then.
+  answer: Use `Depends(scope="function")` [5]. With this scope, the exit code runs before the response
+    is sent, freeing the concurrency limit earlier [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[5] advanced/advanced-dependencies.md': |-
+      Advanced Dependencies > Dependencies with `yield`, `HTTPException`, `except` and Background Tasks > Dependencies with `yield` and `scope`
+
+      In version 0.121.0, FastAPI added support for `Depends(scope="function")` for dependencies with `yield`.
+
+      Using `Depends(scope="function")`, the exit code after `yield` is executed right after the *path operation function* is finished, before the response is sent back to the client.
+
+      And when using `Depends(scope="request")` (the default), the exit code after `yield` is executed after the response is sent.
+
+      You can read more about it in the docs for Dependencies with `yield` - Early exit and `scope`.
+    '[1] advanced/advanced-dependencies.md': |-
+      Advanced Dependencies > Limit dependency concurrency > Close the session before allowing another one
+
+      In this example, `get_session` uses `yield`. The session counts toward the limit until the exit code finishes closing it.
+
+      The dependency's `scope` determines when that exit code runs:
+
+      * With `scope="request"`, the default, it runs after the response is sent.
+      * With `scope="function"`, it runs after the *path operation function* finishes, before sending the response.
+      * With `scope="lifespan"`, it runs at application shutdown. Requests share the value created at startup. If you share a database pool this way and want to limit concurrent sessions, put `max_concurrency` on the dependency that gives each request a session, not on the one with `scope="lifespan"`.
+
+      You can read more about early exit and scope.
+
+      For a dependency without `yield`, the call counts toward the limit only until the function finishes.
+
+      If you use a request-scoped dependency with `yield` in a WebSocket handler, it counts toward the limit until the handler exits and the dependency's exit code finishes.
+
+      Note:
+
+      Reusing a cached dependency value doesn't count again toward the limit. If different declarations share that value, only the declaration that calls the dependency counts toward its limit.
+
+- id: v1-020
+  question: How can I jump from a TestClient call in my tests straight to the endpoint code in my editor?
+  reference_answer: Use the FastAPI editor extension for VS Code or Cursor. Its CodeLens navigation adds
+    clickable links above test client calls such as client.get('/items') that jump to the matching path
+    operation.
+  answer: Use the CodeLens Navigation feature; the clickable links above test client calls (e.g. `client.get('/items')`)
+    jump to the matching path operation [1]. This allows quick navigation between test code and the endpoint
+    implementation [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] editor-support.md': |-
+      Editor Support > Features
+
+      - **Path Operation Explorer** - A sidebar tree view of all *path operations* in your application. Click to jump to any route or router definition.
+      - **Route Search** - Search by path, method, or name with Ctrl + Shift + E (on macOS: Cmd + Shift + E).
+      - **CodeLens Navigation** - Clickable links above test client calls (e.g. `client.get('/items')`) that jump to the matching *path operation* for quick navigation between tests and implementation.
+      - **Deploy to FastAPI Cloud** - One-click deployment of your app to FastAPI Cloud.
+      - **Stream Application Logs** - Real-time log streaming from your FastAPI Cloud-deployed application with level filtering and text search.
+
+      If you'd like to familiarize yourself with the extension's features, you can check out the extension walkthrough by opening the Command Palette (Ctrl + Shift + P or on macOS: Cmd + Shift + P) and selecting "Welcome: Open walkthrough..." and then choosing the "Get started with FastAPI" walkthrough.
+
+- id: v1-041
+  question: Before FastAPI 0.99.0, where did examples passed to Query() or Body() end up in the OpenAPI
+    schema?
+  reference_answer: They were added directly to the path operation declaration in OpenAPI, not to the
+    JSON Schema of the data. From 0.99.0, which uses OpenAPI 3.1.0, they are included in JSON Schema.
+  answer: Before FastAPI 0.99.0, examples passed to Query() or Body() were placed directly in the path
+    operation declaration of the OpenAPI spec, outside the JSON Schema sections [2].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[2] tutorial/schema-extra-example.md': |-
+      Declare Request Example Data > Technical Details > Pydantic and FastAPI `examples`
+
+      When you add `examples` inside a Pydantic model, using `schema_extra` or `Field(examples=["something"])` that example is added to the **JSON Schema** for that Pydantic model.
+
+      And that **JSON Schema** of the Pydantic model is included in the **OpenAPI** of your API, and then it's used in the docs UI.
+
+      In versions of FastAPI before 0.99.0 (0.99.0 and above use the newer OpenAPI 3.1.0) when you used `example` or `examples` with any of the other utilities (`Query()`, `Body()`, etc.) those examples were not added to the JSON Schema that describes that data (not even to OpenAPI's own version of JSON Schema), they were added directly to the *path operation* declaration in OpenAPI (outside the parts of OpenAPI that use JSON Schema).
+
+      But now that FastAPI 0.99.0 and above uses OpenAPI 3.1.0, that uses JSON Schema 2020-12, and Swagger UI 5.0.0 and above, everything is more consistent and the examples are included in JSON Schema.
+
+- id: v1-004
+  question: Why can a server by default use only one HTTPS certificate per IP address, and how can it
+    still serve several HTTPS domains?
+  reference_answer: TLS encryption happens at the TCP level, before the HTTP data that names the domain
+    is read, so by default there is one certificate per IP address. The SNI extension to TLS lets a single
+    server with one IP address hold several certificates and pick the one matching the requested domain.
+  answer: |-
+    By default, a server can only have one HTTPS certificate per IP address because only one process can listen on that IP:port combination and TLS termination occurs at the TCP level before HTTP. [1]
+
+    The SNI extension allows the TLS Termination Proxy to choose the appropriate certificate based on the client's requested domain, so the same IP address can serve multiple HTTPS domains. [2]
+
+    Using a TLS Termination Proxy that handles the TLS handshake, selects the certificate via SNI, and forwards the decrypted HTTP request to the correct FastAPI application, the server can serve several HTTPS domains while still respecting the one‑certificate‑per‑IP rule. [2][4]
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] deployment/https.md': |-
+      About HTTPS
+
+      * For HTTPS, **the server** needs to **have "certificates"** generated by a **third party**.
+          * Those certificates are actually **acquired** from the third party, not "generated".
+      * Certificates have a **lifetime**.
+          * They **expire**.
+          * And then they need to be **renewed**, **acquired again** from the third party.
+      * The encryption of the connection happens at the **TCP level**.
+          * That's one layer **below HTTP**.
+          * So, the **certificate and encryption** handling is done **before HTTP**.
+      * **TCP doesn't know about "domains"**. Only about IP addresses.
+          * The information about the **specific domain** requested goes in the **HTTP data**.
+      * The **HTTPS certificates** "certify" a **certain domain**, but the protocol and encryption happen at the TCP level, **before knowing** which domain is being dealt with.
+      * **By default**, that would mean that you can only have **one HTTPS certificate per IP address**.
+          * No matter how big your server is or how small each application you have on it might be.
+          * There is a **solution** to this, however.
+      * There's an **extension** to the **TLS** protocol (the one handling the encryption at the TCP level, before HTTP) called **SNI**.
+          * This SNI extension allows one single server (with a **single IP address**) to have **several HTTPS certificates** and serve **multiple HTTPS domains/applications**.
+    '[2] deployment/https.md': |-
+      About HTTPS > HTTPS for Developers > TLS with SNI Extension
+
+      **Only one process** in the server can be listening on a specific **port** in a specific **IP address**. There could be other processes listening on other ports in the same IP address, but only one for each combination of IP address and port.
+
+      TLS (HTTPS) uses the specific port `443` by default. So that's the port we would need.
+
+      As only one process can be listening on this port, the process that would do it would be the **TLS Termination Proxy**.
+
+      The TLS Termination Proxy would have access to one or more **TLS certificates** (HTTPS certificates).
+
+      Using the **SNI extension** discussed above, the TLS Termination Proxy would check which of the TLS (HTTPS) certificates available it should use for this connection, using the one that matches the domain expected by the client.
+
+      In this case, it would use the certificate for `someapp.example.com`.
+
+      The client already **trusts** the entity that generated that TLS certificate (in this case Let's Encrypt, but we'll see about that later), so it can **verify** that the certificate is valid.
+
+      Then, using the certificate, the client and the TLS Termination Proxy **decide how to encrypt** the rest of the **TCP communication**. This completes the **TLS Handshake** part.
+
+      After this, the client and the server have an **encrypted TCP connection**, this is what TLS provides. And then they can use that connection to start the actual **HTTP communication**.
+    '[4] deployment/https.md': |-
+      About HTTPS
+
+          * For this to work, a **single** component (program) running on the server, listening on the **public IP address**, must have **all the HTTPS certificates** in the server.
+      * **After** obtaining a secure connection, the communication protocol is **still HTTP**.
+          * The contents are **encrypted**, even though they are being sent with the **HTTP protocol**.
+
+      It is a common practice to have **one program/HTTP server** running on the server (the machine, host, etc.) and **managing all the HTTPS parts**: receiving the **encrypted HTTPS requests**, sending the **decrypted HTTP requests** to the actual HTTP application running in the same server (the **FastAPI** application, in this case), take the **HTTP response** from the application, **encrypt it** using the appropriate **HTTPS certificate** and sending it back to the client using **HTTPS**. This server is often called a **TLS Termination Proxy**.
+
+      Some of the options you could use as a TLS Termination Proxy are:
+
+      * Traefik (that can also handle certificate renewals)
+      * Caddy (that can also handle certificate renewals)
+      * Nginx
+      * HAProxy
+
+- id: v1-008
+  question: Why do the tutorial's 401 responses include a WWW-Authenticate header with the value Bearer?
+  reference_answer: The specification says a 401 Unauthorized response should include a WWW-Authenticate
+    header, and for bearer tokens its value is Bearer. It works without it, but it is included to comply
+    with the standard.
+  answer: The tutorial's 401 responses include the WWW-Authenticate header with value Bearer to comply
+    with the OAuth2/JWT specification, which requires that header for bearer token challenges [1]. This
+    is also shown in the OAuth2 JWT example where a 401 error is raised with that header [4].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/security/simple-oauth2.md': |-
+      Simple OAuth2 with Password and Bearer > Update the dependencies
+
+      async def read_users_me(
+          current_user: Annotated[User, Depends(get_current_active_user)],
+      ):
+          return current_user
+      ```
+
+      Note:
+
+      The additional header `WWW-Authenticate` with value `Bearer` we are returning here is also part of the spec.
+
+      Any HTTP (error) status code 401 "UNAUTHORIZED" is supposed to also return a `WWW-Authenticate` header.
+
+      In the case of bearer tokens (our case), the value of that header should be `Bearer`.
+
+      You can actually skip that extra header and it would still work.
+
+      But it's provided here to be compliant with the specifications.
+
+      Also, there might be tools that expect and use it (now or in the future) and that might be useful for you or your users, now or in the future.
+
+      That's the benefit of standards...
+    '[4] tutorial/security/oauth2-jwt.md': |-
+      OAuth2 with Password (and hashing), Bearer with JWT tokens > Hash and verify the passwords
+
+          user = authenticate_user(fake_users_db, form_data.username, form_data.password)
+          if not user:
+              raise HTTPException(
+                  status_code=status.HTTP_401_UNAUTHORIZED,
+                  detail="Incorrect username or password",
+                  headers={"WWW-Authenticate": "Bearer"},
+              )
+          access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+          access_token = create_access_token(
+              data={"sub": user.username}, expires_delta=access_token_expires
+          )
+          return Token(access_token=access_token, token_type="bearer")
+
+      @app.get("/users/me/")
+      async def read_users_me(
+          current_user: Annotated[User, Depends(get_current_active_user)],
+      ) -> User:
+          return current_user
+
+      @app.get("/users/me/items/")
+      async def read_own_items(
+          current_user: Annotated[User, Depends(get_current_active_user)],
+      ):
+          return [{"item_id": "Foo", "owner": current_user.username}]
+      ```
+
+      When `authenticate_user` is called with a username that doesn't exist in the database, we still run `verify_password` against a dummy hash.
+
+- id: v1-040
+  question: Other frameworks talk about "providers", "services" or "injectables"; what is the equivalent
+    idea in FastAPI?
+  reference_answer: 'FastAPI''s dependency injection system: you declare that a path operation function
+    depends on something, and FastAPI runs it first and injects the result. Resources, providers, services,
+    injectables and components are other names for the same idea.'
+  answer: |-
+    FastAPI implements dependency injection, which is the same idea as providers, services, or injectables used in other frameworks. [1]
+
+    The documentation explicitly lists providers as one of the common terms for dependency injection. [1]
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/dependencies/index.md': |-
+      Dependencies > Simple usage
+
+      If you look at it, *path operation functions* are declared to be used whenever a *path* and *operation* matches, and then **FastAPI** takes care of calling the function with the correct parameters, extracting the data from the request.
+
+      Actually, all (or most) of the web frameworks work in this same way.
+
+      You never call those functions directly. They are called by your framework (in this case, **FastAPI**).
+
+      With the Dependency Injection system, you can also tell **FastAPI** that your *path operation function* also "depends" on something else that should be executed before your *path operation function*, and **FastAPI** will take care of executing it and "injecting" the results.
+
+      Other common terms for this same idea of "dependency injection" are:
+
+      * resources
+      * providers
+      * services
+      * injectables
+      * components
+
+- id: v1-053
+  question: My endpoint returns either a plane or a car object with different fields; how do I declare
+    both possible response shapes?
+  reference_answer: Declare the response as a Union of the models, for example Union[PlaneItem, CarItem],
+    listing the most specific model first. OpenAPI documents it with anyOf.
+  answer: "Use the `response_model` parameter with a Union type that matches the two possible object shapes,\
+    \ for example `response_model=PlaneItem | CarItem`. [2]  \nPlace the more specific model (PlaneItem)\
+    \ before the less specific one (CarItem) as recommended in the example. [2]"
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[2] tutorial/extra-models.md': |-
+      Extra Models > `Union` or `anyOf`
+
+      You can declare a response to be the `Union` of two or more types, that means, that the response would be any of them.
+
+      It will be defined in OpenAPI with `anyOf`.
+
+      To do that, use the standard Python type hint `typing.Union`:
+
+      Note:
+
+      When defining a `Union`, include the most specific type first, followed by the less specific type. In the example below, the more specific `PlaneItem` comes before `CarItem` in `Union[PlaneItem, CarItem]`.
+
+      ```python
+      from fastapi import FastAPI
+      from pydantic import BaseModel
+
+      app = FastAPI()
+
+      class BaseItem(BaseModel):
+          description: str
+          type: str
+
+      class CarItem(BaseItem):
+          type: str = "car"
+
+      class PlaneItem(BaseItem):
+          type: str = "plane"
+          size: int
+
+      items = {
+          "item1": {"description": "All my friends drive a low rider", "type": "car"},
+          "item2": {
+              "description": "Music is my aeroplane, it's my aeroplane",
+              "type": "plane",
+              "size": 5,
+          },
+      }
+
+      @app.get("/items/{item_id}", response_model=PlaneItem | CarItem)
+      async def read_item(item_id: str):
+          return items[item_id]
+      ```
+
+- id: v1-044
+  question: My proxy serves the app under /api/v1 and strips that prefix before forwarding; why does /docs
+    fail to load, and how do I fix it?
+  reference_answer: The docs UI fetches the schema from /openapi.json instead of /api/v1/openapi.json,
+    so it cannot load it. Start the server with the root path option, for example fastapi run main.py
+    --root-path /api/v1.
+  answer: "The docs UI attempts to retrieve the OpenAPI schema at `/openapi.json`, but because the proxy\
+    \ strips the `/api/v1` prefix, the request is sent to the wrong location and fails. [2]  \nIncluding\
+    \ a `servers` entry with `url: \"/api/v1\"` in the OpenAPI document tells the UI to request the schema\
+    \ from the correct path. [2]  \nThis matches the example in the documentation where the OpenAPI JSON\
+    \ contains `\"servers\": [{\"url\": \"/api/v1\"}]`. [2]  \nAlternatively, you can access the docs\
+    \ UI through the proxy URL `/api/v1/docs`, which works as shown in the example. [3]"
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[2] advanced/behind-a-proxy.md': |-
+      Behind a Proxy > Proxy with a stripped path prefix
+
+      But then, when you open the integrated docs UI (the frontend), it would expect to get the OpenAPI schema at `/openapi.json`, instead of `/api/v1/openapi.json`.
+
+      So, the frontend (that runs in the browser) would try to reach `/openapi.json` and wouldn't be able to get the OpenAPI schema.
+
+      Because we have a proxy with a path prefix of `/api/v1` for our app, the frontend needs to fetch the OpenAPI schema at `/api/v1/openapi.json`.
+
+      ```mermaid
+      graph LR
+
+      browser("Browser")
+      proxy["Proxy on http://0.0.0.0:9999/api/v1/app"]
+      server["Server on http://127.0.0.1:8000/app"]
+
+      browser --> proxy
+      proxy --> server
+      ```
+
+      Tip:
+
+      The IP `0.0.0.0` is commonly used to mean that the program listens on all the IPs available in that machine/server.
+
+      The docs UI would also need the OpenAPI schema to declare that this API `server` is located at `/api/v1` (behind the proxy). For example:
+
+      ```json
+      {
+          "openapi": "3.1.0",
+          // More stuff here
+          "servers": [
+              {
+                  "url": "/api/v1"
+              }
+          ],
+          "paths": {
+                  // More stuff here
+          }
+      }
+      ```
+    '[3] advanced/behind-a-proxy.md': |-
+      Behind a Proxy > Testing locally with Traefik > Check the docs UI
+
+      But here's the fun part. ✨
+
+      The "official" way to access the app would be through the proxy with the path prefix that we defined. So, as we would expect, if you try the docs UI served by the server directly, without the path prefix in the URL, it won't work, because it expects to be accessed through the proxy.
+
+      You can check it at http://127.0.0.1:8000/docs:
+
+      But if we access the docs UI at the "official" URL using the proxy with port `9999`, at `/api/v1/docs`, it works correctly! 🎉
+
+      You can check it at http://127.0.0.1:9999/api/v1/docs:
+
+      Right as we wanted it. ✔️
+
+      This is because FastAPI uses this `root_path` to create the default `server` in OpenAPI with the URL provided by `root_path`.
+
+- id: v1-024
+  question: I passed several examples to Body(examples=[...]) but the docs UI does not show them all;
+    why, and what should I use instead?
+  reference_answer: Those examples go into the body's JSON Schema, and Swagger UI does not support showing
+    multiple examples from JSON Schema. Use the openapi_examples parameter, which puts OpenAPI-specific
+    examples in the path operation, where Swagger UI shows them.
+  answer: The Swagger UI does not support showing multiple JSON Schema examples, so it does not display
+    all the examples you provided [1]. Use the `openapi_examples` parameter in Body() as described in
+    [2] and [5] to include multiple examples in the docs UI.
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/schema-extra-example.md': |-
+      Declare Request Example Data > `examples` in JSON Schema - OpenAPI > `Body` with multiple `examples`
+
+      You can of course also pass multiple `examples`:
+
+      ```python
+      from typing import Annotated
+
+      from fastapi import Body, FastAPI
+      from pydantic import BaseModel
+
+      app = FastAPI()
+
+      class Item(BaseModel):
+          name: str
+          description: str | None = None
+          price: float
+          tax: float | None = None
+
+      @app.put("/items/{item_id}")
+      async def update_item(
+          *,
+          item_id: int,
+          item: Annotated[
+              Item,
+              Body(
+                  examples=[
+                      {
+                          "name": "Foo",
+                          "description": "A very nice Item",
+                          "price": 35.4,
+                          "tax": 3.2,
+                      },
+                      {
+                          "name": "Bar",
+                          "price": "35.4",
+                      },
+                      {
+                          "name": "Baz",
+                          "price": "thirty five point four",
+                      },
+                  ],
+              ),
+          ],
+      ):
+          results = {"item_id": item_id, "item": item}
+          return results
+      ```
+
+      When you do this, the examples will be part of the internal **JSON Schema** for that body data.
+
+      Nevertheless, at the time of writing this, Swagger UI, the tool in charge of showing the docs UI, doesn't support showing multiple examples for the data in **JSON Schema**. But read below for a workaround.
+    '[2] tutorial/schema-extra-example.md': |-
+      Declare Request Example Data > `examples` in JSON Schema - OpenAPI > OpenAPI Examples in the Docs UI
+
+      With `openapi_examples` added to `Body()` the `/docs` would look like:
+    '[5] tutorial/schema-extra-example.md': |-
+      Declare Request Example Data > Technical Details > Swagger UI and OpenAPI-specific `examples`
+
+      Now, as Swagger UI didn't support multiple JSON Schema examples (as of 2023-08-26), users didn't have a way to show multiple examples in the docs.
+
+      To solve that, FastAPI `0.103.0` **added support** for declaring the same old **OpenAPI-specific** `examples` field with the new parameter `openapi_examples`. 🤓
+
+- id: v1-025
+  question: Can I stream JSON Lines from a regular def function, and what return type should it have?
+  reference_answer: Yes. Use yield in a regular def function; FastAPI runs it so that it does not block
+    the event loop. The return type is Iterable[Item].
+  answer: Yes, you can stream JSON Lines from a regular def function using yield [1]. The appropriate
+    return type is Iterable[Item] [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/stream-json-lines.md': |-
+      Stream JSON Lines > Stream JSON Lines with FastAPI > Non-async *path operation functions*
+
+      You can also use regular `def` functions (without `async`), and use `yield` the same way.
+
+      FastAPI will make sure it's run correctly so that it doesn't block the event loop.
+
+      As in this case the function is not async, the right return type would be `Iterable[Item]`:
+
+      ```python
+      @app.get("/items/stream-no-async")
+      def stream_items_no_async() -> Iterable[Item]:
+          for item in items:
+              yield item
+      ```
+
+- id: v1-014
+  question: How do I document in OpenAPI a callback that my API will send to an external URL?
+  reference_answer: Create a separate APIRouter containing the callback path operation(s), then pass callbacks=<that
+    router>.routes to the decorator of the path operation that triggers the callback.
+  answer: "To document a callback in OpenAPI, define a path operation on a separate router that uses the\
+    \ callback path expression (e.g., “{$callback_url}/invoices/{$request.body.id”) as shown in the documentation\
+    \ [1][4].  \nUse a POST method for that operation and specify the appropriate response model (e.g.,\
+    \ InvoiceEventReceived) as indicated in the example code [4].  \nThe handler function can be as simple\
+    \ as `pass` because it is only used for documentation, not actual execution [3]."
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] advanced/openapi-callbacks.md': |-
+      OpenAPI Callbacks > Write the callback documentation code > The callback path expression
+
+      The callback *path* can have an OpenAPI 3 expression that can contain parts of the original request sent to *your API*.
+
+      In this case, it's the `str`:
+
+      ```python
+      "{$callback_url}/invoices/{$request.body.id}"
+      ```
+
+      So, if your API user (the external developer) sends a request to *your API* to:
+
+      ```
+      https://yourapi.com/invoices/?callback_url=https://www.external.org/events
+      ```
+
+      with a JSON body of:
+
+      ```json
+      {
+          "id": "2expen51ve",
+          "customer": "Mr. Richie Rich",
+          "total": "9999"
+      }
+      ```
+
+      then *your API* will process the invoice, and at some point later, send a callback request to the `callback_url` (the *external API*):
+
+      ```
+      https://www.external.org/events/invoices/2expen51ve
+      ```
+
+      with a JSON body containing something like:
+
+      ```json
+      {
+          "description": "Payment celebration",
+          "paid": true
+      }
+      ```
+
+      and it would expect a response from that *external API* with a JSON body like:
+
+      ```json
+      {
+          "ok": true
+      }
+      ```
+
+      Tip:
+    '[4] advanced/openapi-callbacks.md': |-
+      OpenAPI Callbacks > Write the callback documentation code > Create a callback `APIRouter`
+
+      ```python
+      from fastapi import APIRouter, FastAPI
+      from pydantic import BaseModel, HttpUrl
+
+      app = FastAPI()
+
+      class Invoice(BaseModel):
+          id: str
+          title: str | None = None
+          customer: str
+          total: float
+
+      class InvoiceEvent(BaseModel):
+          description: str
+          paid: bool
+
+      class InvoiceEventReceived(BaseModel):
+          ok: bool
+
+      invoices_callback_router = APIRouter()
+
+      @invoices_callback_router.post(
+          "{$callback_url}/invoices/{$request.body.id}", response_model=InvoiceEventReceived
+      )
+      def invoice_notification(body: InvoiceEvent):
+          pass
+
+      @app.post("/invoices/", callbacks=invoices_callback_router.routes)
+      def create_invoice(invoice: Invoice, callback_url: HttpUrl | None = None):
+          """
+          Create an invoice.
+
+          This will (let's imagine) let the API user (some external developer) create an
+          invoice.
+
+          And this path operation will:
+
+          * Send the invoice to the client.
+          * Collect the money from the client.
+          * Send a notification back to the API user (the external developer), as a callback.
+              * At this point is that the API will somehow send a POST request to the
+                  external API with the notification of the invoice event
+                  (e.g. "payment successful").
+    '[3] advanced/openapi-callbacks.md': |-
+      OpenAPI Callbacks > Write the callback documentation code > Create the callback *path operation*
+
+          # Send the invoice, collect the money, send the notification (the callback)
+          return {"msg": "Invoice received"}
+      ```
+
+      There are 2 main differences from a normal *path operation*:
+
+      * It doesn't need to have any actual code, because your app will never call this code. It's only used to document the *external API*. So, the function could just have `pass`.
+      * The *path* can contain an OpenAPI 3 expression (see more below) where it can use variables with parameters and parts of the original request sent to *your API*.
+
+- id: v1-027
+  question: Since which FastAPI version can headers be declared with a Pydantic model, and how do I reject
+    requests that send unexpected headers?
+  reference_answer: 'Since FastAPI 0.115.0. To reject extra headers, set the model configuration to forbid
+    extra fields (model_config = {"extra": "forbid"}); a client that sends another header gets an error
+    response.'
+  answer: 'Headers can be declared with a Pydantic model since FastAPI version 0.115.0 [1]. To reject
+    requests that send unexpected headers, configure the model with `model_config = {"extra": "forbid"}`
+    as shown in the example [3].'
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/header-param-models.md': |-
+      Header Parameter Models
+
+      If you have a group of related **header parameters**, you can create a **Pydantic model** to declare them.
+
+      This would allow you to **re-use the model** in **multiple places** and also to declare validations and metadata for all the parameters at once. 😎
+
+      Note:
+
+      This is supported since FastAPI version `0.115.0`. 🤓
+    '[3] tutorial/header-param-models.md': |-
+      Header Parameter Models > Forbid Extra Headers
+
+      In some special use cases (probably not very common), you might want to **restrict** the headers that you want to receive.
+
+      You can use Pydantic's model configuration to `forbid` any `extra` fields:
+
+      ```python
+      from typing import Annotated
+
+      from fastapi import FastAPI, Header
+      from pydantic import BaseModel
+
+      app = FastAPI()
+
+      class CommonHeaders(BaseModel):
+          model_config = {"extra": "forbid"}
+
+          host: str
+          save_data: bool
+          if_modified_since: str | None = None
+          traceparent: str | None = None
+          x_tag: list[str] = []
+
+      @app.get("/items/")
+      async def read_items(headers: Annotated[CommonHeaders, Header()]):
+          return headers
+      ```
+
+      If a client tries to send some **extra headers**, they will receive an **error** response.
+
+      For example, if the client tries to send a `tool` header with a value of `plumbus`, they will receive an **error** response telling them that the header parameter `tool` is not allowed:
+
+      ```json
+      {
+          "detail": [
+              {
+                  "type": "extra_forbidden",
+                  "loc": ["header", "tool"],
+                  "msg": "Extra inputs are not permitted",
+                  "input": "plumbus",
+              }
+          ]
+      }
+      ```
+
+- id: v1-u02
+  question: Which Argon2 parameters, such as memory cost and number of iterations, does the security tutorial
+    use for password hashing?
+  reference_answer: The documentation does not say. It recommends pwdlib with Argon2 but does not give
+    its parameters.
+  answer: The tutorial uses Argon2 with memory cost 65536, time iterations 3, and parallelism 4 [3].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[3] tutorial/security/oauth2-jwt.md': |-
+      OAuth2 with Password (and hashing), Bearer with JWT tokens > Hash and verify the passwords
+
+      This ensures the endpoint takes roughly the same amount of time to respond whether the username is valid or not, preventing **timing attacks** that could be used to enumerate existing usernames.
+
+      Note:
+
+      If you check the new (fake) database `fake_users_db`, you will see what the hashed password looks like now: `"$argon2id$v=19$m=65536,t=3,p=4$wagCPXjifgvUFBzq4hqe3w$CYaIb8sB+wtD+Vu/P4uod1+Qof8h+1g7bbDlBID48Rc"`.
+
+- id: v1-005
+  question: Besides Swagger UI, is there another documentation page that FastAPI generates for me?
+  reference_answer: Yes. FastAPI also provides alternative API documentation using ReDoc, at /redoc (for
+    example http://127.0.0.1:8000/redoc).
+  answer: Yes, FastAPI also generates ReDoc documentation, which is an alternative interactive API documentation
+    page besides Swagger UI [3].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[3] features.md': |-
+      Features > FastAPI features > Automatic docs
+
+      Interactive API documentation and exploration web user interfaces. As the framework is based on OpenAPI, there are multiple options, 2 included by default.
+
+      * **Swagger UI**, with interactive exploration, call and test your API directly from the browser.
+
+      * Alternative API documentation with **ReDoc**.
+
+- id: v1-032
+  question: How does generating a frontend client from my API help catch breaking backend changes?
+  reference_answer: After regenerating, the client reflects every change in the path operations, and building
+    it fails if the data used does not match, so errors are found early in development instead of in production.
+  answer: |-
+    Generating SDKs includes inline errors for request payloads, query parameters, and response payloads, allowing early detection of mismatches. [1]
+
+    Regenerating the client after backend updates adds new path operations as methods and removes old ones, reflecting the changes in the generated code. [1]
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] advanced/generate-clients.md': |-
+      Generating SDKs > Benefits
+
+      When using the automatically generated clients, you would get **autocompletion** for:
+
+      * Methods.
+      * Request payloads in the body, query parameters, etc.
+      * Response payloads.
+
+      You would also have **inline errors** for everything.
+
+      And whenever you update the backend code, and **regenerate** the frontend, it would have any new *path operations* available as methods, the old ones removed, and any other change would be reflected on the generated code. 🤓
+
+      This also means that if something changed, it will be **reflected** on the client code automatically. And if you **build** the client, it will error out if you have any **mismatch** in the data used.
+
+      So, you would **detect many errors** very early in the development cycle instead of having to wait for the errors to show up to your final users in production and then trying to debug where the problem is. ✨
+
+- id: v1-030
+  question: Are the FastAPI Cloud plugins for Codex and Claude Code useful if I do not deploy to FastAPI
+    Cloud?
+  reference_answer: Yes. They include instructions to create projects and use the library skills bundled
+    with your dependencies; they also cover FastAPI Cloud deployment, logs and environment variables.
+  answer: Yes, the FastAPI Cloud plugins for Codex and Claude Code are useful even if you don't deploy
+    to FastAPI Cloud. [1]
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] ai-development.md': |-
+      Develop with AI > Agent plugins
+
+      The FastAPI Cloud plugins for Codex and Claude Code include instructions to create projects and use the library skills bundled with your dependencies. They are useful even if you don't use FastAPI Cloud.
+
+      They also cover FastAPI Cloud deployment, logs, and environment variables.
+
+- id: v1-034
+  question: How can I be notified by email whenever a new version of FastAPI comes out?
+  reference_answer: Watch the fastapi/fastapi repository on GitHub and select "Releases only"; GitHub
+    then emails you about each new release.
+  answer: You can watch the FastAPI repository on GitHub and select “Releases only” to receive email notifications
+    whenever a new version is released [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] help-fastapi.md': |-
+      Help > Watch the GitHub repository for releases
+
+      You can "watch" FastAPI in GitHub (clicking the "watch" button at the top right): https://github.com/fastapi/fastapi. 👀
+
+      There you can select "Releases only".
+
+      By doing it, you will receive notifications (in your email) whenever there's a new release (a new version) of **FastAPI** with bug fixes and new features.
+
+- id: v1-010
+  question: What is the step called where the browser and the server agree on encryption keys before any
+    HTTP is exchanged?
+  reference_answer: 'The TLS handshake: the client connects to port 443, and the client and server establish
+    the connection and decide the cryptographic keys they will use.'
+  answer: The step where the browser and server agree on encryption keys before any HTTP is exchanged
+    is called the TLS handshake [2].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[2] deployment/https.md': |-
+      About HTTPS > HTTPS for Developers > TLS Handshake Start
+
+      The browser would then communicate with that IP address on **port 443** (the HTTPS port).
+
+      The first part of the communication is just to establish the connection between the client and the server and to decide the cryptographic keys they will use, etc.
+
+      This interaction between the client and the server to establish the TLS connection is called the **TLS handshake**.
+
+- id: v1-011
+  question: In a Jinja template, how do I render only the path of a URL built with url_for, without the
+    scheme and host?
+  reference_answer: Use the .path attribute of the URL returned by url_for. It drops the scheme, host,
+    query parameters and fragment, giving a path relative to the site root.
+  answer: Use the `.path` attribute on the `url_for` result, for example `{{ url_for('read_item', id=id).path
+    }}` [1]. This excludes the scheme, host, query parameters, and fragment, leaving only the path like
+    `/items/42` [2].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] advanced/templates.md': |-
+      Templates > Writing templates > URL paths in templates
+
+      For links to the same site, you can use the `.path` attribute to get only the URL path, for example, in `templates/item_path.html`:
+
+      ```jinja
+      <html>
+      <head>
+          <title>Item Details</title>
+          <link href="{{ url_for('static', path='/styles.css').path }}" rel="stylesheet">
+      </head>
+      <body>
+          <h1><a href="{{ url_for('read_item', id=id).path }}">Item ID: {{ id }}</a></h1>
+      </body>
+      </html>
+      ```
+
+      Pass the template's name to `TemplateResponse`:
+
+      ```python
+      @app.get("/items/{id}", response_class=HTMLResponse)
+      async def read_item(request: Request, id: str):
+          return templates.TemplateResponse(
+              request=request, name="item_path.html", context={"id": id}
+          )
+      ```
+
+      With the same example, the item link would render:
+
+      ```html
+      <a href="/items/42">
+      ```
+
+      The leading `/` makes this path relative to the root of the current site.
+
+      The `.path` attribute excludes the scheme, host, query parameters, and fragment. Use the full URL for links to another host.
+
+      Tip:
+
+      If your application is behind a proxy, configure forwarded headers and `root_path` as described in Behind a Proxy.
+    '[2] advanced/templates.md': |-
+      Templates > Writing templates > Template `url_for` Arguments
+
+      You can also use `url_for()` inside of the template, it takes as arguments the same arguments that would be used by your *path operation function*.
+
+      So, the section with:
+
+      ```jinja
+      <a href="{{ url_for('read_item', id=id) }}">
+      ```
+
+      ...will generate a link to the same URL that would be handled by the *path operation function* `read_item(id=id)`.
+
+      `url_for()` returns an absolute URL, including the scheme and host, based on the current request.
+
+      For example, if your application is served at `https://example.com`, with an ID of `42`, this would render:
+
+      ```html
+      <a href="https://example.com/items/42">
+      ```
+
+- id: v1-016
+  question: Who builds FastAPI Cloud, and how is it related to the FastAPI open source project?
+  reference_answer: It is built by the same author and team behind FastAPI, and it is the primary sponsor
+    and funding provider for the FastAPI open source projects.
+  answer: FastAPI Cloud is built by the same author and team behind FastAPI, and it serves as the primary
+    sponsor and funding provider for the FastAPI and friends open source projects [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] deployment/fastapicloud.md': |-
+      FastAPI Cloud > About FastAPI Cloud
+
+      **FastAPI Cloud** is built by the same author and team behind **FastAPI**.
+
+      It streamlines the process of **building**, **deploying**, and **accessing** an API with minimal effort.
+
+      It brings the same **developer experience** of building apps with FastAPI to **deploying** them to the cloud. 🎉
+
+      It will also take care of most of the things you would need when deploying an app, like:
+
+      * HTTPS
+      * Replication, with autoscaling based on requests
+      * etc.
+
+      FastAPI Cloud is the primary sponsor and funding provider for the *FastAPI and friends* open source projects. ✨
+
+- id: v1-029
+  question: If one query parameter model sets extra="forbid" and I combine it with another query model
+    in the same endpoint, what happens to the other model's parameters?
+  reference_answer: They are rejected. A model's extra configuration applies to all query parameters,
+    including those declared in other models or dependencies, so with extra="forbid" any parameter outside
+    that model is rejected.
+  answer: Each model's extra configuration applies to all query parameters, including those declared in
+    other models or dependencies [1]. If one model sets extra="forbid", then any parameter that is not
+    part of that model's fields is rejected, so the other model's parameters are also subject to the forbid
+    rule.
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/query-param-models.md': |-
+      Query Parameter Models > Combine Parameter Models
+
+      Each model's `extra` configuration applies to all query parameters, including those declared in other models or dependencies. With `extra="forbid"`, any parameter outside that model is rejected. With `extra="allow"`, those parameters are included as model extras.
+
+      This also works for `Header` and `Cookie` models.
+
+- id: v1-036
+  question: What kind of configuration do FastAPI applications usually keep in environment variables?
+  reference_answer: Values that live outside the Python code, in the operating system, such as database
+    URLs, email credentials and secret keys.
+  answer: FastAPI applications usually keep configuration such as database URLs, email credentials, and
+    secret keys in environment variables [1][4].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] environment-variables.md': |-
+      Environment Variables
+
+      An **environment variable** (also known as an **env var**) is a value that lives outside of your Python code, in the operating system, and can be read by your application and other programs.
+
+      FastAPI applications commonly use environment variables for configuration such as database URLs, email credentials, and secret keys.
+
+      You will learn how to use them for application configuration in Settings and Environment Variables.
+    '[4] advanced/settings.md': |-
+      Settings and Environment Variables
+
+      In many cases your application could need some external settings or configurations, for example secret keys, database credentials, credentials for email services, etc.
+
+      Most of these settings are variable (can change), like database URLs. And many could be sensitive, like secrets.
+
+      For this reason it's common to provide them in environment variables that are read by the application.
+
+      An **environment variable** (also known as an **env var**) is a value that lives outside of the Python code, in the operating system, and can be read by your application and other programs.
+
+      You can create an environment variable for a command when you run it. You will see the platform-specific commands below.
+
+      Tip:
+
+      Read the Environment Variables guide for a detailed explanation of how environment variables work.
+
+- id: v1-019
+  question: Do I have to run my own server to put a FastAPI app into production, or are there other options?
+  reference_answer: No. You can deploy a server yourself with a combination of tools, use a cloud service
+    that does part of the work for you, such as FastAPI Cloud from the team behind FastAPI, or use other
+    options.
+  answer: Using `fastapi run` starts the app in production mode, meaning you don't need to run your own
+    server. [3]
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[3] fastapi-cli.md': |-
+      FastAPI CLI > `fastapi run`
+
+      Executing `fastapi run` starts FastAPI in production mode.
+
+      By default, **auto-reload** is disabled. It also listens on the IP address `0.0.0.0`, which means all the available IP addresses, this way it will be publicly accessible to anyone that can communicate with the machine. This is how you would normally run it in production, for example, in a container.
+
+      In most cases you would (and should) have a "termination proxy" handling HTTPS for you on top, this will depend on how you deploy your application, your provider might do this for you, or you might need to set it up yourself.
+
+      Tip:
+
+      You can learn more about it in the deployment documentation.
+
+- id: v1-050
+  question: How do I read the requested scopes as a list from OAuth2PasswordRequestForm?
+  reference_answer: Use its scopes attribute, a list with one string per scope sent. It has no scope attribute
+    with the raw space-separated string.
+  answer: The OAuth2PasswordRequestForm object provides a scopes attribute that is a list of strings,
+    each representing a requested scope [1][2].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] advanced/security/oauth2-scopes.md': |-
+      OAuth2 scopes > JWT token with scopes
+
+      Now, modify the token *path operation* to return the scopes requested.
+
+      We are still using the same `OAuth2PasswordRequestForm`. It includes a property `scopes` with a `list` of `str`, with each scope it received in the request.
+
+      And we return the scopes as part of the JWT token.
+
+      Danger:
+
+      For simplicity, here we are just adding the scopes received directly to the token.
+
+      But in your application, for security, you should make sure you only add the scopes that the user is actually able to have, or the ones you have predefined.
+    '[2] tutorial/security/simple-oauth2.md': |-
+      Simple OAuth2 with Password and Bearer > Code to get the `username` and `password` > Use the form data
+
+      Tip:
+
+      The instance of the dependency class `OAuth2PasswordRequestForm` won't have an attribute `scope` with the long string separated by spaces, instead, it will have a `scopes` attribute with the actual list of strings for each scope sent.
+
+      We are not using `scopes` in this example, but the functionality is there if you need it.
+
+      Now, get the user data from the (fake) database, using the `username` from the form field.
+
+      If there is no such user, we return an error saying "Incorrect username or password".
+
+      For the error, we use the exception `HTTPException`:
+
+- id: v1-045
+  question: Can the detail of an HTTPException be a dict instead of a string?
+  reference_answer: Yes. detail accepts any value that can be converted to JSON, such as a dict or a list,
+    and FastAPI converts it to JSON.
+  answer: Yes, you can pass a dict (or any JSON-able data) as the detail argument. [1][2]
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/handling-errors.md': |-
+      Handling Errors > Override the default exception handlers > Override the `HTTPException` error handler
+
+      The same way, you can override the `HTTPException` handler.
+
+      For example, you could want to return a plain text response instead of JSON for these errors:
+
+      ```python
+      from fastapi import FastAPI, HTTPException
+      from fastapi.exceptions import RequestValidationError
+      from fastapi.responses import PlainTextResponse
+      from starlette.exceptions import HTTPException as StarletteHTTPException
+
+      app = FastAPI()
+
+      @app.exception_handler(StarletteHTTPException)
+      async def http_exception_handler(request, exc):
+          return PlainTextResponse(str(exc.detail), status_code=exc.status_code)
+
+      @app.exception_handler(RequestValidationError)
+      async def validation_exception_handler(request, exc: RequestValidationError):
+          message = "Validation errors:"
+          for error in exc.errors():
+              message += f"\nField: {error['loc']}, Error: {error['msg']}"
+          return PlainTextResponse(message, status_code=400)
+
+      @app.get("/items/{item_id}")
+      async def read_item(item_id: int):
+          if item_id == 3:
+              raise HTTPException(status_code=418, detail="Nope! I don't like 3.")
+          return {"item_id": item_id}
+      ```
+
+      Note: Technical Details
+
+      You could also use `from starlette.responses import PlainTextResponse`.
+    '[2] tutorial/handling-errors.md': |-
+      Handling Errors > Use `HTTPException` > The resulting response
+
+      If the client requests `http://example.com/items/foo` (an `item_id` `"foo"`), that client will receive an HTTP status code of 200, and a JSON response of:
+
+      ```json
+      {
+        "item": "The Foo Wrestlers"
+      }
+      ```
+
+      But if the client requests `http://example.com/items/bar` (a non-existent `item_id` `"bar"`), that client will receive an HTTP status code of 404 (the "not found" error), and a JSON response of:
+
+      ```json
+      {
+        "detail": "Item not found"
+      }
+      ```
+
+      Tip:
+
+      When raising an `HTTPException`, you can pass any value that can be converted to JSON as the parameter `detail`, not only `str`.
+
+      You could pass a `dict`, a `list`, etc.
+
+      They are handled automatically by **FastAPI** and converted to JSON.
+
+- id: v1-012
+  question: How can I avoid typos when many endpoints should share the same group names in the API docs?
+  reference_answer: Store the tags in an Enum and pass its members as tags. FastAPI supports Enum tags
+    the same way as plain strings.
+  answer: Use the `openapi_tags` parameter to define a tag that groups many endpoints; the tag name is
+    defined once and applied to all those endpoints [1]. Because the tag is shared, you only write the
+    tag name once per endpoint, which helps prevent typos [1].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] tutorial/metadata.md': |-
+      Metadata and Docs URLs > Metadata for tags
+
+      You can also add additional metadata for the different tags used to group your path operations with the parameter `openapi_tags`.
+
+      It takes a list containing one dictionary for each tag.
+
+      Each dictionary can contain:
+
+      * `name` (**required**): a `str` with the same tag name you use in the `tags` parameter in your *path operations* and `APIRouter`s.
+      * `description`: a `str` with a short description for the tag. It can have Markdown and will be shown in the docs UI.
+      * `externalDocs`: a `dict` describing external documentation with:
+          * `description`: a `str` with a short description for the external docs.
+          * `url` (**required**): a `str` with the URL for the external documentation.
+
+- id: v1-048
+  question: Can I keep my Settings object in a separate config.py module and import it into main.py?
+  reference_answer: Yes. Create settings = Settings() in config.py and import it from main.py; the package
+    also needs an __init__.py file.
+  answer: Yes, you can keep your Settings object in a separate config.py module and import it into main.py,
+    as shown in [1]. The example in [1] defines config.py with the Settings class and imports settings
+    in main.py.
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[1] advanced/settings.md': |-
+      Settings and Environment Variables > Settings in another module
+
+      You could put those settings in another module file as you saw in Bigger Applications - Multiple Files.
+
+      For example, you could have a file `config.py` with:
+
+      ```python
+      from pydantic_settings import BaseSettings
+
+      class Settings(BaseSettings):
+          app_name: str = "Awesome API"
+          admin_email: str
+          items_per_user: int = 50
+
+      settings = Settings()
+      ```
+
+      And then use it in a file `main.py`:
+
+      ```python
+      from fastapi import FastAPI
+
+      from .config import settings
+
+      app = FastAPI()
+
+      @app.get("/info")
+      async def info():
+          return {
+              "app_name": settings.app_name,
+              "admin_email": settings.admin_email,
+              "items_per_user": settings.items_per_user,
+          }
+      ```
+
+      Tip:
+
+      You would also need a file `__init__.py` as you saw in Bigger Applications - Multiple Files.
+
+- id: v1-023
+  question: I document the same 404 and 403 responses on many endpoints; how do I add one extra response
+    to a single endpoint without repeating them?
+  reference_answer: 'Keep the shared responses in a dict and unpack it into the responses parameter together
+    with the custom one, for example responses={**responses, 200: {...}}.'
+  answer: Define a `responses` dictionary that contains the common 404 and 403 entries plus the extra
+    response you need only on that endpoint [5]. Pass this dictionary to the path operation decorator
+    using the `responses` parameter [5].
+  correct: null
+  grounded: null
+  note: null
+  cited_excerpts:
+    '[5] advanced/additional-responses.md': |-
+      Additional Responses in OpenAPI > Combine predefined responses and custom ones
+
+      ```python
+      from fastapi import FastAPI
+      from fastapi.responses import FileResponse
+      from pydantic import BaseModel
+
+      class Item(BaseModel):
+          id: str
+          value: str
+
+      responses = {
+          404: {"description": "Item not found"},
+          302: {"description": "The item was moved"},
+          403: {"description": "Not enough privileges"},
+      }
+
+      app = FastAPI()
+
+      @app.get(
+          "/items/{item_id}",
+          response_model=Item,
+          responses={**responses, 200: {"content": {"image/png": {}}}},
+      )
+      async def read_item(item_id: str, img: bool | None = None):
+          if img:
+              return FileResponse("image.png", media_type="image/png")
+          else:
+              return {"id": "foo", "value": "there goes my hero"}
+      ```
