@@ -2,6 +2,7 @@
 
 import json
 import threading
+import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any, ClassVar
@@ -15,10 +16,12 @@ class StubOllama(BaseHTTPRequestHandler):
     requests: ClassVar[list[dict[str, Any]]] = []
     status = 200
     done_reason = "stop"
+    delay = 0.0
 
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         StubOllama.requests.append({"path": self.path, "body": body})
+        time.sleep(self.delay)
         reply = {
             "message": {"role": "assistant", "content": "Use Depends [1]."},
             "done_reason": self.done_reason,
@@ -38,6 +41,7 @@ def server() -> Iterator[str]:
     StubOllama.requests = []
     StubOllama.status = 200
     StubOllama.done_reason = "stop"
+    StubOllama.delay = 0.0
     httpd = HTTPServer(("127.0.0.1", 0), StubOllama)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -73,6 +77,20 @@ def test_think_is_sent_only_when_set(server: str) -> None:
     first, second = (r["body"] for r in StubOllama.requests)
     assert first["think"] is False
     assert "think" not in second
+
+
+def test_gpu_layers_are_sent_only_when_set(server: str) -> None:
+    OllamaLLM("m", base_url=server, gpu_layers=37).complete("s", "u")
+    OllamaLLM("m", base_url=server).complete("s", "u")
+    first, second = (r["body"]["options"] for r in StubOllama.requests)
+    assert first["num_gpu"] == 37
+    assert "num_gpu" not in second
+
+
+def test_a_slow_reply_is_reported_as_a_timeout(server: str) -> None:
+    StubOllama.delay = 0.5
+    with pytest.raises(RuntimeError, match="did not reply within"):
+        OllamaLLM("m", base_url=server, timeout=0.1).complete("s", "u")
 
 
 def test_a_reply_cut_at_the_limit_is_not_returned_as_an_answer(server: str) -> None:

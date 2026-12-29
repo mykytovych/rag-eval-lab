@@ -41,8 +41,12 @@ class OllamaLLM:
         base_url: str = DEFAULT_URL,
         timeout: float = 600.0,
         think: bool | None = None,
+        gpu_layers: int | None = None,
     ) -> None:
-        """`think` switches a reasoning model's thinking on or off; None keeps its default."""
+        """`think` switches a reasoning model's thinking on or off; None keeps its default.
+
+        `gpu_layers` is how many layers go to the GPU; None lets Ollama decide, cautiously.
+        """
         parts = urlsplit(base_url)
         if parts.scheme != "http" or parts.hostname not in _LOCAL_HOSTS:
             raise ValueError(f"Ollama must run on http://127.0.0.1 or localhost, not {base_url}")
@@ -50,8 +54,17 @@ class OllamaLLM:
         self._url = base_url.rstrip("/") + "/api/chat"
         self._timeout = timeout
         self._think = think
+        self._gpu_layers = gpu_layers
 
     def complete(self, system: str, user: str) -> str:
+        options = {
+            "temperature": 0,
+            "seed": 0,
+            "num_ctx": NUM_CTX,
+            "num_predict": MAX_REPLY_TOKENS,
+        }
+        if self._gpu_layers is not None:
+            options["num_gpu"] = self._gpu_layers
         body: dict[str, object] = {
             "model": self.model_id,
             "messages": [
@@ -59,12 +72,7 @@ class OllamaLLM:
                 {"role": "user", "content": user},
             ],
             "stream": False,
-            "options": {
-                "temperature": 0,
-                "seed": 0,
-                "num_ctx": NUM_CTX,
-                "num_predict": MAX_REPLY_TOKENS,
-            },
+            "options": options,
         }
         if self._think is not None:
             body["think"] = self._think
@@ -82,6 +90,10 @@ class OllamaLLM:
         except urllib.error.URLError as error:
             raise RuntimeError(
                 f"cannot reach Ollama at {self._url} ({error.reason}); is the container running?"
+            ) from error
+        except TimeoutError as error:
+            raise RuntimeError(
+                f"{self.model_id} did not reply within {self._timeout:.0f} seconds"
             ) from error
         if reply["done_reason"] == "length":
             raise UnfinishedReplyError(
