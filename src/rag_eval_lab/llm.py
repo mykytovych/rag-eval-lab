@@ -8,20 +8,27 @@ from urllib.parse import urlsplit
 
 DEFAULT_URL = "http://127.0.0.1:11434"
 _LOCAL_HOSTS = {"127.0.0.1", "localhost"}
-# Ollama silently truncates what does not fit its context window, so it is set explicitly.
-# Prompts are at most about 2000 tokens; the rest is for the model's thinking, which overflowed
-# 4096 on 2 of 18 dev requests (ADR-018).
+# When the context overflows, Ollama silently drops part of the prompt and keeps generating.
+# Prompts are at most about 2000 tokens, so capping the reply prevents that (ADR-018).
 NUM_CTX = 6144
+MAX_REPLY_TOKENS = 4096  # thinking included
 
 GENERATOR_MODEL = "granite4.2:3b"  # ADR-018
 JUDGE_MODEL = "qwen3:4b"  # ADR-019
+
+
+class UnfinishedReplyError(RuntimeError):
+    """The model reached the reply limit before it finished."""
 
 
 class LLM(Protocol):
     model_id: str
 
     def complete(self, system: str, user: str) -> str:
-        """Return the model's reply to one system message and one user message."""
+        """Return the model's reply to one system message and one user message.
+
+        Raises UnfinishedReplyError if the model does not finish within its reply limit.
+        """
         ...
 
 
@@ -52,7 +59,12 @@ class OllamaLLM:
                 {"role": "user", "content": user},
             ],
             "stream": False,
-            "options": {"temperature": 0, "seed": 0, "num_ctx": NUM_CTX},
+            "options": {
+                "temperature": 0,
+                "seed": 0,
+                "num_ctx": NUM_CTX,
+                "num_predict": MAX_REPLY_TOKENS,
+            },
         }
         if self._think is not None:
             body["think"] = self._think
@@ -71,4 +83,8 @@ class OllamaLLM:
             raise RuntimeError(
                 f"cannot reach Ollama at {self._url} ({error.reason}); is the container running?"
             ) from error
+        if reply["done_reason"] == "length":
+            raise UnfinishedReplyError(
+                f"{self.model_id} did not finish within {MAX_REPLY_TOKENS} tokens"
+            )
         return str(reply["message"]["content"])

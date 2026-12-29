@@ -44,6 +44,29 @@ longest used 4244 tokens.
 
 - Quality close to the best candidate in about half the time: roughly an hour for 60 questions.
 - The model does not fit the GPU completely; at 6144 tokens about 19% of it runs on the CPU.
-- Only the three slowest questions were checked at 6144, so long runs are checked for overflow in
-  the Ollama log.
 - Ollama tags can be moved to other weights; the ID above says which ones were measured.
+
+## Update 2026-12-29: a limit on the reply
+
+Three questions were too few to rule overflow out. In the first test run, stopped after 21
+questions by an unrelated memory problem, 2 replies overflowed the 6144-token context. Ollama then
+silently drops part of the prompt, excerpts included, and still returns an answer. Asked again
+with the same settings, both questions fitted, so the length of the thinking varies from run to
+run even at temperature 0:
+
+| Question | Test run, 6144 | Again, 6144 | Again, 8192 |
+|---|---|---|---|
+| v1-001 | 8355 tokens, overflow | 3856 | 2192 |
+| v1-007 | 5152 tokens, overflow | 2050 | 1218 |
+
+These are test questions; only their token counts were used, not the quality of their answers.
+
+| Option | Pros | Cons |
+|---|---|---|
+| a. Limit the reply to 4096 tokens; an unfinished reply is an error | An answer is never written without the excerpts; bounded time | Some questions get no answer |
+| b. An 8192-token context | Fewer overflows | 8355 tokens would not fit either; more of the model runs on the CPU |
+| c. Keep the answers and flag overflows | Nothing is lost | Some answers are written without the excerpts, also in `ask` |
+
+Option a. Prompts are at most about 2000 tokens, so 4096 more fit the context. `ask` reports the
+error; the evaluation counts the question as failed, which lowers the answered rate and the fact
+coverage.

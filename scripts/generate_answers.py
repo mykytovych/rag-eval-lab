@@ -20,7 +20,7 @@ from rag_eval_lab.eval.generation_eval import GenerationResult, evaluate_generat
 from rag_eval_lab.eval.generation_metrics import AnswerChecks, summarize_checks
 from rag_eval_lab.eval.golden import load_golden
 from rag_eval_lab.index import load_index
-from rag_eval_lab.llm import GENERATOR_MODEL, NUM_CTX, OllamaLLM
+from rag_eval_lab.llm import GENERATOR_MODEL, MAX_REPLY_TOKENS, NUM_CTX, OllamaLLM
 from rag_eval_lab.retrieval.build import RetrieverName, build_retriever
 from rag_eval_lab.retrieval.dense import BGE_QUERY_INSTRUCTION
 from rag_eval_lab.retrieval.rerank import CrossEncoderReranker, RerankingRetriever, ensure_reranker
@@ -66,7 +66,13 @@ def main(golden_path: Path, out_dir: Path) -> None:
     llm = OllamaLLM(GENERATOR_MODEL)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    config = {"index": INDEX, "retriever": "hybrid_rerank", "model": llm.model_id, "ctx": NUM_CTX}
+    config = {
+        "index": INDEX,
+        "retriever": "hybrid_rerank",
+        "model": llm.model_id,
+        "context_tokens": NUM_CTX,
+        "max_reply_tokens": MAX_REPLY_TOKENS,
+    }
     check_same_run(out_dir / "run.json", {**config, **provenance(golden_path, golden)})
 
     answers = out_dir / "answers.jsonl"
