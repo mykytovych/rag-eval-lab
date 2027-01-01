@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from rag_eval_lab.cache import SqliteCache, embed_cached
 from rag_eval_lab.embeddings import Embedder
 from rag_eval_lab.index import Index, Manifest, load_index, save_index
 from rag_eval_lab.ingest.chunking import ChunkingConfig, chunk_page
@@ -21,6 +22,7 @@ class IngestStats:
     removed: int  # pages that were in the previous index but are gone now
     chunks: int
     embedded_chunks: int
+    cached_chunks: int  # vectors taken from the embedding cache
     written: bool  # False when the index was already up to date
 
 
@@ -29,6 +31,7 @@ def ingest(
     index_dir: Path,
     config: ChunkingConfig,
     embedder: Embedder,
+    cache: SqliteCache,
     corpus_commit: str = COMMIT,
 ) -> IngestStats:
     if config.max_tokens > embedder.max_tokens:
@@ -46,7 +49,7 @@ def ingest(
     removed = len(old_hashes.keys() - hashes.keys())
 
     if previous and old_hashes == hashes:
-        return IngestStats(len(pages), len(pages), 0, len(previous.chunks), 0, written=False)
+        return IngestStats(len(pages), len(pages), 0, len(previous.chunks), 0, 0, written=False)
 
     old_rows: dict[str, list[int]] = defaultdict(list)
     for row, chunk in enumerate(previous.chunks if previous else []):
@@ -71,8 +74,11 @@ def ingest(
                 )
             )
 
-    new_vectors = embedder.embed([chunks[i].text for i in fresh])
-    dim = new_vectors.shape[1] if fresh else (previous.vectors.shape[1] if previous else 0)
+    from_cache = 0
+    dim = previous.vectors.shape[1] if previous else 0
+    if fresh:
+        new_vectors, from_cache = embed_cached(embedder, [chunks[i].text for i in fresh], cache)
+        dim = new_vectors.shape[1]
     vectors = np.zeros((len(chunks), dim), dtype=np.float32)
     if previous:
         for position, row in reused:
@@ -84,4 +90,12 @@ def ingest(
         corpus_commit=corpus_commit, model_id=embedder.model_id, chunking=config, documents=hashes
     )
     save_index(Index(manifest, chunks, vectors), index_dir)
-    return IngestStats(len(pages), unchanged, removed, len(chunks), len(fresh), written=True)
+    return IngestStats(
+        documents=len(pages),
+        unchanged=unchanged,
+        removed=removed,
+        chunks=len(chunks),
+        embedded_chunks=len(fresh) - from_cache,
+        cached_chunks=from_cache,
+        written=True,
+    )

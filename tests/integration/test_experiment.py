@@ -7,6 +7,7 @@ from fakes import FakeEmbedder
 from numpy.typing import NDArray
 from pydantic import ValidationError
 
+from rag_eval_lab.cache import SqliteCache
 from rag_eval_lab.eval.experiment import (
     ExperimentConfig,
     Grid,
@@ -106,7 +107,13 @@ def test_experiment_builds_indexes_evaluates_and_writes_reproducible_results(
 
     def run_once(out: Path) -> Path:
         results = run_experiment(
-            cfg, GOLDEN, corpus, tmp_path / "index", FakeEmbedder(), ShortFirstReranker()
+            cfg,
+            GOLDEN,
+            corpus,
+            tmp_path / "index",
+            FakeEmbedder(),
+            ShortFirstReranker(),
+            SqliteCache(tmp_path / "cache"),
         )
         return write_results(cfg, summarize(cfg, GOLDEN, results, "fake", provenance), out)
 
@@ -126,7 +133,13 @@ def test_summary_has_intervals_and_a_zero_difference_for_the_baseline(
 ) -> None:
     cfg = config()
     results = run_experiment(
-        cfg, GOLDEN, corpus, tmp_path / "index", FakeEmbedder(), ShortFirstReranker()
+        cfg,
+        GOLDEN,
+        corpus,
+        tmp_path / "index",
+        FakeEmbedder(),
+        ShortFirstReranker(),
+        SqliteCache(tmp_path / "cache"),
     )
     summaries = summarize(
         cfg, GOLDEN, results, "fake", {"git_commit": "abc1234", "golden_version": "t"}
@@ -146,7 +159,15 @@ def test_summary_has_intervals_and_a_zero_difference_for_the_baseline(
 
 def test_a_rerank_run_without_a_reranker_is_an_error(corpus: Path, tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="needs a reranker"):
-        run_experiment(config(), GOLDEN, corpus, tmp_path / "index", FakeEmbedder(), None)
+        run_experiment(
+            config(),
+            GOLDEN,
+            corpus,
+            tmp_path / "index",
+            FakeEmbedder(),
+            None,
+            SqliteCache(tmp_path / "cache"),
+        )
 
 
 def _item(id: str, kind: str) -> GoldenItem:
@@ -184,7 +205,13 @@ def test_comparison_has_a_by_kind_table_when_questions_have_kinds(
         version="t", items=tuple(i.model_copy(update={"kind": "lexical"}) for i in GOLDEN.items)
     )
     results = run_experiment(
-        cfg, golden, corpus, tmp_path / "index", FakeEmbedder(), ShortFirstReranker()
+        cfg,
+        golden,
+        corpus,
+        tmp_path / "index",
+        FakeEmbedder(),
+        ShortFirstReranker(),
+        SqliteCache(tmp_path / "cache"),
     )
     table = comparison_markdown(
         cfg, summarize(cfg, golden, results, "fake", {"git_commit": "x", "golden_version": "t"})

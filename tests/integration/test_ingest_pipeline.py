@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from fakes import FakeEmbedder
 
+from rag_eval_lab.cache import SqliteCache
 from rag_eval_lab.index import load_index
 from rag_eval_lab.ingest.chunking import ChunkingConfig, Strategy
 from rag_eval_lab.ingest.corpus import DOCS_DIR
@@ -28,7 +29,8 @@ def write_page(root: Path, doc_id: str, text: str) -> None:
 
 
 def run(corpus: Path, index_dir: Path, embedder: FakeEmbedder) -> tuple[int, int, int, bool]:
-    stats = ingest(corpus, index_dir, CONFIG, embedder, corpus_commit="test")
+    cache = SqliteCache(index_dir.parent / f"{index_dir.name}.sqlite")
+    stats = ingest(corpus, index_dir, CONFIG, embedder, cache, corpus_commit="test")
     return stats.unchanged, stats.removed, stats.embedded_chunks, stats.written
 
 
@@ -85,7 +87,22 @@ def test_another_model_rebuilds_everything(corpus: Path, tmp_path: Path) -> None
     assert run(corpus, tmp_path / "index", FakeEmbedder("other")) == (0, 0, 3, True)
 
 
+def test_another_configuration_takes_equal_chunks_from_the_cache(
+    corpus: Path, tmp_path: Path
+) -> None:
+    cache = SqliteCache(tmp_path / "embeddings.sqlite")
+    ingest(corpus, tmp_path / "first", CONFIG, FakeEmbedder(), cache)
+    write_page(corpus, "c.md", "# C { #c }\n\nGamma text.\n")
+    larger = ChunkingConfig(strategy=Strategy.HEADING, max_tokens=30)
+
+    embedder = FakeEmbedder()
+    stats = ingest(corpus, tmp_path / "second", larger, embedder, cache)
+
+    assert (stats.cached_chunks, stats.embedded_chunks) == (3, 1)
+    assert embedder.embedded == ["C\n\nGamma text."]
+
+
 def test_chunks_longer_than_the_embedder_limit_are_refused(corpus: Path, tmp_path: Path) -> None:
     config = ChunkingConfig(strategy=Strategy.HEADING, max_tokens=FakeEmbedder.max_tokens + 1)
     with pytest.raises(ValueError, match="limit"):
-        ingest(corpus, tmp_path / "index", config, FakeEmbedder())
+        ingest(corpus, tmp_path / "index", config, FakeEmbedder(), SqliteCache(tmp_path / "c"))

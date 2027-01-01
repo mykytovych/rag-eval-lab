@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 
+from rag_eval_lab.cache import CachedLLM, SqliteCache
 from rag_eval_lab.embeddings import OnnxEmbedder, ensure_model
 from rag_eval_lab.eval.experiment import (
     load_experiment,
@@ -23,7 +24,7 @@ from rag_eval_lab.index import Index, load_index
 from rag_eval_lab.ingest.chunking import ChunkingConfig, Strategy
 from rag_eval_lab.ingest.corpus import fetch_corpus, load_clean_pages
 from rag_eval_lab.ingest.pipeline import ingest as run_ingest
-from rag_eval_lab.llm import GENERATOR_MODEL, OllamaLLM
+from rag_eval_lab.llm import GENERATOR_MODEL, LLM, OllamaLLM
 from rag_eval_lab.retrieval import Retriever
 from rag_eval_lab.retrieval.build import RetrieverName, build_retriever
 from rag_eval_lab.retrieval.dense import BGE_QUERY_INSTRUCTION
@@ -40,6 +41,10 @@ def _corpus_root(data_dir: Path) -> Path:
 
 def _embedder(data_dir: Path) -> OnnxEmbedder:
     return OnnxEmbedder(ensure_model(data_dir / "models" / "bge-small-en-v1.5"))
+
+
+def _embedding_cache(data_dir: Path) -> SqliteCache:
+    return SqliteCache(data_dir / "cache" / "embeddings.sqlite")
 
 
 @app.callback()
@@ -62,14 +67,16 @@ def ingest(
     embedder = _embedder(data_dir)
 
     started = time.perf_counter()
-    stats = run_ingest(_corpus_root(data_dir), index_dir, config, embedder)
+    stats = run_ingest(
+        _corpus_root(data_dir), index_dir, config, embedder, _embedding_cache(data_dir)
+    )
     elapsed = time.perf_counter() - started
 
     typer.echo(
         f"{index_dir}: {stats.documents} pages ({stats.unchanged} unchanged, "
         f"{stats.removed} removed), {stats.chunks} chunks, "
-        f"{stats.embedded_chunks} embedded in {elapsed:.1f}s"
-        + ("" if stats.written else "; already up to date")
+        f"{stats.embedded_chunks} embedded and {stats.cached_chunks} from the cache "
+        f"in {elapsed:.1f}s" + ("" if stats.written else "; already up to date")
     )
 
 
@@ -122,12 +129,18 @@ def ask(
     retriever: Annotated[RetrieverName, typer.Option(help="Retriever.")] = RetrieverName.HYBRID,
     rerank: Annotated[bool, typer.Option(help="Rerank with the cross-encoder.")] = True,
     model: Annotated[str, typer.Option(help="Ollama model that answers.")] = GENERATOR_MODEL,
+    cache: Annotated[bool, typer.Option(help="Reuse the reply to an identical request.")] = True,
     data_dir: DataDir = Path("data"),
 ) -> None:
     """Answer a question from the docs, with sources. Needs Ollama: `docker compose up -d`."""
     built = _retriever(retriever, rerank, _index(index, data_dir), True, data_dir)
+    llm: LLM = OllamaLLM(model)
+    if cache:
+        llm = CachedLLM(llm, SqliteCache(data_dir / "cache" / "answers.sqlite"))
     try:
-        generated = answer_question(question, built, OllamaLLM(model))
+        generated = answer_question(
+            question, built, llm, trace_file=data_dir / "traces" / "ask.jsonl"
+        )
     except RuntimeError as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from error
@@ -187,7 +200,13 @@ def _run_experiment(path: Path, data_dir: Path, results_dir: Path) -> None:
 
     started = time.perf_counter()
     results = run_experiment(
-        config, golden_set, _corpus_root(data_dir), data_dir / "index", embedder, reranker
+        config,
+        golden_set,
+        _corpus_root(data_dir),
+        data_dir / "index",
+        embedder,
+        reranker,
+        _embedding_cache(data_dir),
     )
     summaries = summarize(config, golden_set, results, embedder.model_id, origin)
     out = write_results(config, summaries, results_dir)
