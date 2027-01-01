@@ -38,3 +38,8 @@ finds hardest and could make its agreement with the labels look better than it i
 The judge now gets 6144 tokens for the reply in an 8192-token context; its prompts are at most
 about 1500 tokens. Only the 11 unfinished answers were judged again: the other replies had ended
 before the old limit. All 37 layers still fit the GPU, with about 0.25 GB free.
+
+## Update 2027-01-01: agreement is poor
+
+Cohen's kappa with the manual labels is 0.15 for correct and 0.44 for grounded.
+[ADR-020](020-use-of-the-judge.md) decides what follows from that.
