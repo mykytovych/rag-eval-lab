@@ -11,7 +11,9 @@ Everything runs locally and offline at zero cost: local embeddings and a local L
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
 > **Status:** stage 4 of 7, in progress: retrieval is measured on a reviewed 60-question test set
-> (results below), and `ask` answers with sources. Answer quality is not measured yet.
+> (results below), and `ask` answers with sources. The first check of the LLM judge against 30
+> manual labels shows that it is too lenient (it caught 1 of 9 wrong answers, Cohen's kappa 0.15),
+> so its scores are not reported as answer quality.
 
 ## Usage
 
