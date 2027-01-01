@@ -17,6 +17,7 @@ class AnswerChecks:
     id: str
     answerable: bool
     refused: bool
+    failed: bool  # the model produced no answer
     cited: bool  # at least one valid citation
     invalid_citations: int
     citation_precision: float | None  # share of cited excerpts holding evidence; None if none
@@ -47,6 +48,7 @@ def check_answer(item: GoldenItem, generated: GeneratedAnswer) -> AnswerChecks:
         id=item.id,
         answerable=item.answerable,
         refused=answer.refused,
+        failed=not answer.text.strip(),
         cited=bool(answer.citations),
         invalid_citations=len(answer.invalid_citations),
         citation_precision=precision,
@@ -61,11 +63,12 @@ def summarize_checks(checks: Sequence[AnswerChecks]) -> dict[str, float | None]:
         return fmean(values) if values else None
 
     answerable = [c for c in checks if c.answerable]
-    answered = [c for c in answerable if not c.refused]
+    answered = [c for c in answerable if not c.refused and not c.failed]
     precisions = [c.citation_precision for c in answered if c.citation_precision is not None]
     coverages = [c.fact_coverage for c in answerable if c.fact_coverage is not None]
     return {
-        "answered": rate([not c.refused for c in answerable]),
+        "answered": rate([not c.refused and not c.failed for c in answerable]),
+        "failed": rate([c.failed for c in checks]),
         "uncited": rate([not c.cited for c in answered]),
         "invalid_citations": rate([c.invalid_citations > 0 for c in answered]),
         "citation_precision": fmean(precisions) if precisions else None,

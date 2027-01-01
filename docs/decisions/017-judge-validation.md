@@ -29,3 +29,10 @@ accuracy and Cohen's kappa per verdict, with bootstrap intervals, and every disa
 - With 30 labels the kappa interval is wide; that is stated, not hidden.
 - If agreement is poor, judge scores are reported as indicative only, or the judge prompt or model
   changes and is re-validated on the same labels.
+
+## Update 2026-12-29: refusals are not in the sample
+
+The judge does not grade refusals (ADR-016) or questions without an answer (ADR-018), so there is
+no verdict to compare a label with. The 30 answers are drawn from the 49 that the judge grades, in
+proportion to their kinds: 13 paraphrase, 11 lexical, 5 multi_fact and 1 near_miss. Unanswerable
+questions therefore appear only where the model answered instead of refusing.
