@@ -18,3 +18,7 @@ dist/
 data/corpus/
 data/models/
 data/index/
+
+# Caches and request traces (traces hold the questions as typed)
+data/cache/
+data/traces/
