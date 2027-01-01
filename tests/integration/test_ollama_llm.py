@@ -2,23 +2,30 @@
 
 import json
 import threading
+import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any, ClassVar
 
 import pytest
 
-from rag_eval_lab.llm import NUM_CTX, OllamaLLM
+from rag_eval_lab.llm import MAX_REPLY_TOKENS, NUM_CTX, OllamaLLM, UnfinishedReplyError
 
 
 class StubOllama(BaseHTTPRequestHandler):
     requests: ClassVar[list[dict[str, Any]]] = []
     status = 200
+    done_reason = "stop"
+    delay = 0.0
 
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         StubOllama.requests.append({"path": self.path, "body": body})
-        reply = {"message": {"role": "assistant", "content": "Use Depends [1]."}}
+        time.sleep(self.delay)
+        reply = {
+            "message": {"role": "assistant", "content": "Use Depends [1]."},
+            "done_reason": self.done_reason,
+        }
         payload = json.dumps(reply if self.status == 200 else {"error": "model not found"})
         self.send_response(self.status)
         self.send_header("Content-Type", "application/json")
@@ -33,6 +40,8 @@ class StubOllama(BaseHTTPRequestHandler):
 def server() -> Iterator[str]:
     StubOllama.requests = []
     StubOllama.status = 200
+    StubOllama.done_reason = "stop"
+    StubOllama.delay = 0.0
     httpd = HTTPServer(("127.0.0.1", 0), StubOllama)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -53,7 +62,12 @@ def test_complete_sends_one_deterministic_chat_request(server: str) -> None:
             {"role": "user", "content": "how?"},
         ],
         "stream": False,
-        "options": {"temperature": 0, "seed": 0, "num_ctx": NUM_CTX},
+        "options": {
+            "temperature": 0,
+            "seed": 0,
+            "num_ctx": NUM_CTX,
+            "num_predict": MAX_REPLY_TOKENS,
+        },
     }
 
 
@@ -63,6 +77,33 @@ def test_think_is_sent_only_when_set(server: str) -> None:
     first, second = (r["body"] for r in StubOllama.requests)
     assert first["think"] is False
     assert "think" not in second
+
+
+def test_gpu_layers_are_sent_only_when_set(server: str) -> None:
+    OllamaLLM("m", base_url=server, gpu_layers=37).complete("s", "u")
+    OllamaLLM("m", base_url=server).complete("s", "u")
+    first, second = (r["body"]["options"] for r in StubOllama.requests)
+    assert first["num_gpu"] == 37
+    assert "num_gpu" not in second
+
+
+def test_context_and_reply_limit_can_be_set(server: str) -> None:
+    OllamaLLM("m", base_url=server, num_ctx=8192, max_reply_tokens=6144).complete("s", "u")
+    (request,) = StubOllama.requests
+    assert request["body"]["options"]["num_ctx"] == 8192
+    assert request["body"]["options"]["num_predict"] == 6144
+
+
+def test_a_slow_reply_is_reported_as_a_timeout(server: str) -> None:
+    StubOllama.delay = 0.5
+    with pytest.raises(RuntimeError, match="did not reply within"):
+        OllamaLLM("m", base_url=server, timeout=0.1).complete("s", "u")
+
+
+def test_a_reply_cut_at_the_limit_is_not_returned_as_an_answer(server: str) -> None:
+    StubOllama.done_reason = "length"
+    with pytest.raises(UnfinishedReplyError, match="did not finish"):
+        OllamaLLM("m", base_url=server).complete("s", "u")
 
 
 def test_an_error_status_is_reported_with_the_server_message(server: str) -> None:
