@@ -13,8 +13,8 @@
     with SQLite, but that is an example, not a requirement.
   answer: No, FastAPI does not force you to use a particular database or ORM [1]. You may use any database
     supported by SQLAlchemy or any other ORM you like [1].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] tutorial/sql-databases.md': |-
@@ -57,8 +57,8 @@
   answer: Wrap the dependency function with @lru_cache so the Settings object is created only once and
     reused for all requests [1][2]. This prevents the .env file from being read on every request, as described
     in the documentation [1].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] advanced/settings.md': |-
@@ -136,8 +136,8 @@
     response is sent, so the slot is held until then.
   answer: Use `Depends(scope="function")` [5]. With this scope, the exit code runs before the response
     is sent, freeing the concurrency limit earlier [1].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[5] advanced/advanced-dependencies.md': |-
@@ -179,9 +179,9 @@
   answer: Use the CodeLens Navigation feature; the clickable links above test client calls (e.g. `client.get('/items')`)
     jump to the matching path operation [1]. This allows quick navigation between test code and the endpoint
     implementation [1].
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: yes
+  note: "Says nothing about the FastAPI extension or Cursor for VS Code."
   cited_excerpts:
     '[1] editor-support.md': |-
       Editor Support > Features
@@ -201,8 +201,8 @@
     JSON Schema of the data. From 0.99.0, which uses OpenAPI 3.1.0, they are included in JSON Schema.
   answer: Before FastAPI 0.99.0, examples passed to Query() or Body() were placed directly in the path
     operation declaration of the OpenAPI spec, outside the JSON Schema sections [2].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[2] tutorial/schema-extra-example.md': |-
@@ -228,9 +228,9 @@
     The SNI extension allows the TLS Termination Proxy to choose the appropriate certificate based on the client's requested domain, so the same IP address can serve multiple HTTPS domains. [2]
 
     Using a TLS Termination Proxy that handles the TLS handshake, selects the certificate via SNI, and forwards the decrypted HTTP request to the correct FastAPI application, the server can serve several HTTPS domains while still respecting the one‑certificate‑per‑IP rule. [2][4]
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: no
+  note: "The main reason is not that only one process can listen on an IP port; one process can hold many certificates, and SNI lifts the one-certificate rule."
   cited_excerpts:
     '[1] deployment/https.md': |-
       About HTTPS
@@ -295,9 +295,9 @@
   answer: The tutorial's 401 responses include the WWW-Authenticate header with value Bearer to comply
     with the OAuth2/JWT specification, which requires that header for bearer token challenges [1]. This
     is also shown in the OAuth2 JWT example where a 401 error is raised with that header [4].
-  correct: null
-  grounded: null
-  note: null
+  correct: yes
+  grounded: no
+  note: "The excerpts do not contain the OAuth2/JWT specification."
   cited_excerpts:
     '[1] tutorial/security/simple-oauth2.md': |-
       Simple OAuth2 with Password and Bearer > Update the dependencies
@@ -364,8 +364,8 @@
     FastAPI implements dependency injection, which is the same idea as providers, services, or injectables used in other frameworks. [1]
 
     The documentation explicitly lists providers as one of the common terms for dependency injection. [1]
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] tutorial/dependencies/index.md': |-
@@ -395,8 +395,8 @@
   answer: "Use the `response_model` parameter with a Union type that matches the two possible object shapes,\
     \ for example `response_model=PlaneItem | CarItem`. [2]  \nPlace the more specific model (PlaneItem)\
     \ before the less specific one (CarItem) as recommended in the example. [2]"
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[2] tutorial/extra-models.md': |-
@@ -455,9 +455,9 @@
     \ from the correct path. [2]  \nThis matches the example in the documentation where the OpenAPI JSON\
     \ contains `\"servers\": [{\"url\": \"/api/v1\"}]`. [2]  \nAlternatively, you can access the docs\
     \ UI through the proxy URL `/api/v1/docs`, which works as shown in the example. [3]"
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: no
+  note: "--root-path is missing; the excerpts do not mention that servers changes the address from which the UI takes the schema."
   cited_excerpts:
     '[2] advanced/behind-a-proxy.md': |-
       Behind a Proxy > Proxy with a stripped path prefix
@@ -525,8 +525,8 @@
   answer: The Swagger UI does not support showing multiple JSON Schema examples, so it does not display
     all the examples you provided [1]. Use the `openapi_examples` parameter in Body() as described in
     [2] and [5] to include multiple examples in the docs UI.
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] tutorial/schema-extra-example.md': |-
@@ -598,8 +598,8 @@
     the event loop. The return type is Iterable[Item].
   answer: Yes, you can stream JSON Lines from a regular def function using yield [1]. The appropriate
     return type is Iterable[Item] [1].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] tutorial/stream-json-lines.md': |-
@@ -627,9 +627,9 @@
     \ [1][4].  \nUse a POST method for that operation and specify the appropriate response model (e.g.,\
     \ InvoiceEventReceived) as indicated in the example code [4].  \nThe handler function can be as simple\
     \ as `pass` because it is only used for documentation, not actual execution [3]."
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: yes
+  note: "callbacks=router.routes is missing; without it the callback does not get into the documentation."
   cited_excerpts:
     '[1] advanced/openapi-callbacks.md': |-
       OpenAPI Callbacks > Write the callback documentation code > The callback path expression
@@ -749,8 +749,8 @@
   answer: 'Headers can be declared with a Pydantic model since FastAPI version 0.115.0 [1]. To reject
     requests that send unexpected headers, configure the model with `model_config = {"extra": "forbid"}`
     as shown in the example [3].'
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] tutorial/header-param-models.md': |-
@@ -815,9 +815,9 @@
   reference_answer: The documentation does not say. It recommends pwdlib with Argon2 but does not give
     its parameters.
   answer: The tutorial uses Argon2 with memory cost 65536, time iterations 3, and parallelism 4 [3].
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: yes
+  note: "Wrong from the point of view of the reference, but there are questions about the reference itself."
   cited_excerpts:
     '[3] tutorial/security/oauth2-jwt.md': |-
       OAuth2 with Password (and hashing), Bearer with JWT tokens > Hash and verify the passwords
@@ -834,8 +834,8 @@
     example http://127.0.0.1:8000/redoc).
   answer: Yes, FastAPI also generates ReDoc documentation, which is an alternative interactive API documentation
     page besides Swagger UI [3].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[3] features.md': |-
@@ -855,9 +855,9 @@
     Generating SDKs includes inline errors for request payloads, query parameters, and response payloads, allowing early detection of mismatches. [1]
 
     Regenerating the client after backend updates adds new path operations as methods and removes old ones, reflecting the changes in the generated code. [1]
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: yes
+  note: "Does not say that the client build will fail because of the data mismatch."
   cited_excerpts:
     '[1] advanced/generate-clients.md': |-
       Generating SDKs > Benefits
@@ -883,8 +883,8 @@
     with your dependencies; they also cover FastAPI Cloud deployment, logs and environment variables.
   answer: Yes, the FastAPI Cloud plugins for Codex and Claude Code are useful even if you don't deploy
     to FastAPI Cloud. [1]
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] ai-development.md': |-
@@ -900,8 +900,8 @@
     then emails you about each new release.
   answer: You can watch the FastAPI repository on GitHub and select “Releases only” to receive email notifications
     whenever a new version is released [1].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] help-fastapi.md': |-
@@ -920,8 +920,8 @@
     the connection and decide the cryptographic keys they will use.'
   answer: The step where the browser and server agree on encryption keys before any HTTP is exchanged
     is called the TLS handshake [2].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[2] deployment/https.md': |-
@@ -941,8 +941,8 @@
   answer: Use the `.path` attribute on the `url_for` result, for example `{{ url_for('read_item', id=id).path
     }}` [1]. This excludes the scheme, host, query parameters, and fragment, leaving only the path like
     `/items/42` [2].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] advanced/templates.md': |-
@@ -1012,8 +1012,8 @@
     and funding provider for the FastAPI open source projects.
   answer: FastAPI Cloud is built by the same author and team behind FastAPI, and it serves as the primary
     sponsor and funding provider for the FastAPI and friends open source projects [1].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] deployment/fastapicloud.md': |-
@@ -1043,8 +1043,8 @@
     other models or dependencies [1]. If one model sets extra="forbid", then any parameter that is not
     part of that model's fields is rejected, so the other model's parameters are also subject to the forbid
     rule.
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] tutorial/query-param-models.md': |-
@@ -1060,8 +1060,8 @@
     URLs, email credentials and secret keys.
   answer: FastAPI applications usually keep configuration such as database URLs, email credentials, and
     secret keys in environment variables [1][4].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] environment-variables.md': |-
@@ -1096,9 +1096,9 @@
     options.
   answer: Using `fastapi run` starts the app in production mode, meaning you don't need to run your own
     server. [3]
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: no
+  note: "Even with fastapi run you still need your own server; it is just a command that starts a process. The answer did not help to solve the question at all."
   cited_excerpts:
     '[3] fastapi-cli.md': |-
       FastAPI CLI > `fastapi run`
@@ -1119,8 +1119,8 @@
     with the raw space-separated string.
   answer: The OAuth2PasswordRequestForm object provides a scopes attribute that is a list of strings,
     each representing a requested scope [1][2].
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] advanced/security/oauth2-scopes.md': |-
@@ -1157,8 +1157,8 @@
   reference_answer: Yes. detail accepts any value that can be converted to JSON, such as a dict or a list,
     and FastAPI converts it to JSON.
   answer: Yes, you can pass a dict (or any JSON-able data) as the detail argument. [1][2]
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] tutorial/handling-errors.md': |-
@@ -1231,9 +1231,9 @@
   answer: Use the `openapi_tags` parameter to define a tag that groups many endpoints; the tag name is
     defined once and applied to all those endpoints [1]. Because the tag is shared, you only write the
     tag name once per endpoint, which helps prevent typos [1].
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: no
+  note: "openapi_tags does not protect from mistakes in the names."
   cited_excerpts:
     '[1] tutorial/metadata.md': |-
       Metadata and Docs URLs > Metadata for tags
@@ -1257,8 +1257,8 @@
   answer: Yes, you can keep your Settings object in a separate config.py module and import it into main.py,
     as shown in [1]. The example in [1] defines config.py with the Settings class and imports settings
     in main.py.
-  correct: null
-  grounded: null
+  correct: yes
+  grounded: yes
   note: null
   cited_excerpts:
     '[1] advanced/settings.md': |-
@@ -1309,9 +1309,9 @@
   answer: Define a `responses` dictionary that contains the common 404 and 403 entries plus the extra
     response you need only on that endpoint [5]. Pass this dictionary to the path operation decorator
     using the `responses` parameter [5].
-  correct: null
-  grounded: null
-  note: null
+  correct: no
+  grounded: no
+  note: "The answer is not useful; it does not remove the duplication of shared responses."
   cited_excerpts:
     '[5] advanced/additional-responses.md': |-
       Additional Responses in OpenAPI > Combine predefined responses and custom ones
