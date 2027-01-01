@@ -1,5 +1,6 @@
-"""Command-line interface: `ingest`, `ask` and `eval`."""
+"""Command-line interface: `ingest`, `ask`, `eval` and `report`."""
 
+import json
 import sys
 import time
 from io import TextIOWrapper
@@ -25,6 +26,7 @@ from rag_eval_lab.ingest.chunking import ChunkingConfig, Strategy
 from rag_eval_lab.ingest.corpus import fetch_corpus, load_clean_pages
 from rag_eval_lab.ingest.pipeline import ingest as run_ingest
 from rag_eval_lab.llm import GENERATOR_MODEL, LLM, OllamaLLM
+from rag_eval_lab.report import format_report
 from rag_eval_lab.retrieval import Retriever
 from rag_eval_lab.retrieval.build import RetrieverName, build_retriever
 from rag_eval_lab.retrieval.dense import BGE_QUERY_INSTRUCTION
@@ -148,6 +150,19 @@ def ask(
     if isinstance(sys.stdout, TextIOWrapper):
         sys.stdout.reconfigure(errors="replace")
     typer.echo(format_answer(generated))
+
+
+@app.command()
+def report(
+    traces: Annotated[Path, typer.Option(help="Trace file to summarise.")] = Path(
+        "data/traces/ask.jsonl"
+    ),
+) -> None:
+    """Show p50/p95 latency, tokens, estimated cost and cache hit rate of traced requests."""
+    if not traces.exists():
+        raise typer.BadParameter(f"no traces in {traces}; ask a question first")
+    lines = traces.read_text(encoding="utf-8").splitlines()
+    typer.echo(format_report([json.loads(line) for line in lines]))
 
 
 @app.command("eval")
