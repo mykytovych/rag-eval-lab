@@ -13,6 +13,7 @@ from tokenizers import Tokenizer
 from rag_eval_lab.hub import ensure_files
 from rag_eval_lab.models import ScoredChunk
 from rag_eval_lab.retrieval import Retriever
+from rag_eval_lab.tracing import stage
 
 RERANKER_REPO = "cross-encoder/ms-marco-MiniLM-L6-v2"
 RERANKER_REVISION = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
@@ -82,6 +83,7 @@ class RerankingRetriever:
         candidates = self._base.retrieve(query, self._depth)
         if not candidates:
             return []
-        scores = self._reranker.score(query, [c.chunk.text for c in candidates])
+        with stage("rerank"):
+            scores = self._reranker.score(query, [c.chunk.text for c in candidates])
         order = np.argsort(-scores, kind="stable")[:k]
         return [ScoredChunk(chunk=candidates[i].chunk, score=float(scores[i])) for i in order]
