@@ -10,10 +10,9 @@ runner, cost/latency tracing, caching and a CI regression gate.
 Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
-> **Status:** stage 4 of 7, in progress: retrieval is measured on a reviewed 60-question test set
-> (results below), and `ask` answers with sources. The first check of the LLM judge against 30
-> manual labels shows that it is too lenient (it caught 1 of 9 wrong answers, Cohen's kappa 0.15),
-> so its scores are not reported as answer quality.
+> **Status:** stage 4 of 7 done. Retrieval and generation are measured on a reviewed 60-question
+> test set (results below), and `ask` answers with sources. The LLM judge failed its check against
+> manual labels, so answer quality is reported from the labels, not from the judge.
 
 ## Usage
 
@@ -100,20 +99,78 @@ What this shows:
 - The dev set misled: its best run (heading-510 dense with the reranker) is mid-table on the test
   set, at 0.70. That is why reported numbers come only from the test set.
 
+## Results: generation (stage 4)
+
+`granite4.2:3b` answers the 60 questions of golden v1 from the top 5 chunks of the best retriever
+(hybrid + reranker). Raw answers, labels and verdicts are in
+[results/stage4_test](results/stage4_test).
+
+Checks that need no LLM:
+
+| check | result |
+|---|---|
+| answerable questions answered | 47 of 52; 4 replies hit the length limit, 1 was refused |
+| questions without an answer refused | 6 of 8 |
+| answers without a citation, or citing an excerpt that does not exist | 0 of 47 |
+| cited excerpts that hold labelled evidence | 0.71 [0.60, 0.81] |
+| labelled facts found in the cited excerpts | 0.75 [0.63, 0.86] |
+| time per question on a 4 GB GPU | median 59 s, maximum 212 s |
+
+30 of the 49 written answers, drawn in proportion to the question kinds, were labelled by hand
+without seeing the judge's verdicts ([ADR-017](docs/decisions/017-judge-validation.md)):
+
+| manual labels | all (n=30) | lexical (n=11) | paraphrase (n=13) | multi-fact (n=5) |
+|---|---|---|---|---|
+| correct | 0.70 [0.53, 0.87] | 11 | 8 | 2 |
+| every claim supported by the cited excerpts | 0.80 [0.63, 0.93] | 10 | 10 | 3 |
+
+The 30th answer is to a near-miss question, v1-u02, and labelling it exposed a mistake in the
+golden set. Its reference says that the docs do not give the Argon2 parameters, but the model found
+them inside an example password hash (`m=65536,t=3,p=4`). The answer is counted as incorrect here,
+as the reference says; the golden set is not changed after the fact.
+
+**Can an LLM judge replace the labels? Not this one.** `qwen3:4b` graded the same 30 answers:
+
+| | correct | grounded |
+|---|---|---|
+| agreement with the labels | 0.73 [0.57, 0.87] | 0.87 [0.73, 0.97] |
+| Cohen's kappa (0 is chance, 1 is full agreement) | 0.15 [0.00, 0.44] | 0.44 [0.00, 0.87] |
+| bad answers it caught | 1 of 9 | 2 of 6 |
+
+What this shows:
+
+- The judge would have reported 97% correct where the labels say 70%. Its plain agreement of 0.73
+  looks acceptable only because most answers are correct; kappa and the caught answers show the
+  problem. Its scores are therefore indicative only and decide nothing
+  ([ADR-020](docs/decisions/020-use-of-the-judge.md)).
+- The one bad answer that the judge caught is v1-u02, whose reference is wrong. Without it the
+  judge called all 29 other answers correct, and its kappa is 0.
+- Generation has the same weak spot as retrieval: all 11 lexical answers are correct, but only 10
+  of the 18 paraphrase and multi-fact ones.
+- A citation is not a proof. Every answer cites something, yet 6 of 30 contain a claim that the
+  cited text does not support.
+
 ## Limitations
 
+- **Answer quality rests on 30 labels.** The interval for correct answers is 0.53 to 0.87. The
+  share is among written answers only; refused and unfinished questions are not in it.
+- **No automatic measure of correctness.** After a change of the model or the prompt, answers have
+  to be labelled by hand again.
+- **Generation is not exactly reproducible.** Even at temperature 0 with a fixed seed, the models'
+  reasoning varies between runs, and one answer got different judge verdicts in two runs.
 - **Small test set.** 52 answerable questions give nDCG@10 intervals of about ±0.09, and up to
   ±0.24 for the 9 multi-fact questions. Differences smaller than that are not established.
 - **Questions are written from the sampled section.** They share its vocabulary, which favours
   BM25 (0.91 on lexical questions). The paraphrase quota and the per-kind table make this
   visible, but do not remove it.
 - **One reviewer.** Questions and evidence were drafted with an AI assistant and reviewed by one
-  person; there is no second annotator and no agreement measure.
+  person, who also labelled the 30 answers; there is no second annotator, so the reviewer's own
+  mistakes are not measured.
 - **Pooled evidence.** Alternative evidence comes from the sections that the 30 evaluated runs
   retrieved. A section that answers a question but that no run retrieved is not labelled, so a
   new system that finds it would be scored too low.
-- **Unanswerable questions are not scored yet.** The 8 unanswerable and near-miss questions have
-  nothing to retrieve; they matter for generation (stage 4), where the system should decline.
+- **Few questions without an answer.** There are only 8, so "6 of 8 refused" is a rough sign, not
+  a rate. One of the two that were not refused is v1-u02, which the docs do answer.
 - **One docs snapshot, English only.** FastAPI 0.168.1. The docs themselves can be outdated: one
   drafted question was dropped because the docs claim an error that does not happen on Python
   3.10+.
