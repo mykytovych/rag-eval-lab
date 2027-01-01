@@ -1,0 +1,13 @@
+{
+  "index": "heading-384",
+  "retriever": "hybrid_rerank",
+  "model": "granite4.2:3b",
+  "context_tokens": 6144,
+  "max_reply_tokens": 4096,
+  "git_commit": "95ccb24dcfb68a3e88a75a6aa2bacf487b26f6f2",
+  "git_dirty": false,
+  "golden_path": "data/golden/golden_v1.yaml",
+  "golden_version": "v1",
+  "golden_sha256": "d584bca57a0dfb6746202a0623b12c6fa0e9f6a0eb68d19fb419f1cd69dc4c54",
+  "corpus_commit": "37949d8ed5ff3be17e3ef776e8dd41f991707001"
+}

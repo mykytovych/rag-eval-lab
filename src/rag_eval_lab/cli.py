@@ -1,6 +1,8 @@
-"""Command-line interface: `ingest` and `eval` (more commands arrive in later stages)."""
+"""Command-line interface: `ingest`, `ask` and `eval`."""
 
+import sys
 import time
+from io import TextIOWrapper
 from pathlib import Path
 from typing import Annotated
 
@@ -16,10 +18,13 @@ from rag_eval_lab.eval.experiment import (
 )
 from rag_eval_lab.eval.golden import GoldenSet, load_golden, validate_golden
 from rag_eval_lab.eval.retrieval_eval import METRICS, evaluate_retrieval
-from rag_eval_lab.index import load_index
+from rag_eval_lab.generation import GeneratedAnswer, answer_question
+from rag_eval_lab.index import Index, load_index
 from rag_eval_lab.ingest.chunking import ChunkingConfig, Strategy
 from rag_eval_lab.ingest.corpus import fetch_corpus, load_clean_pages
 from rag_eval_lab.ingest.pipeline import ingest as run_ingest
+from rag_eval_lab.llm import GENERATOR_MODEL, OllamaLLM
+from rag_eval_lab.retrieval import Retriever
 from rag_eval_lab.retrieval.build import RetrieverName, build_retriever
 from rag_eval_lab.retrieval.dense import BGE_QUERY_INSTRUCTION
 from rag_eval_lab.retrieval.rerank import CrossEncoderReranker, RerankingRetriever, ensure_reranker
@@ -82,6 +87,56 @@ def _reranker(data_dir: Path) -> CrossEncoderReranker:
     return CrossEncoderReranker(ensure_reranker(data_dir / "models" / "ms-marco-MiniLM-L6-v2"))
 
 
+def _index(name: str, data_dir: Path) -> Index:
+    loaded = load_index(data_dir / "index" / name)
+    if loaded is None:
+        raise typer.BadParameter(f"no index {name!r}; run `rag-eval-lab ingest` first")
+    return loaded
+
+
+def _retriever(
+    name: RetrieverName, rerank: bool, index: Index, query_instruction: bool, data_dir: Path
+) -> Retriever:
+    embedder = None if name is RetrieverName.BM25 else _embedder(data_dir)
+    instruction = BGE_QUERY_INSTRUCTION if query_instruction else ""
+    retriever = build_retriever(name, index, embedder, instruction)
+    return RerankingRetriever(retriever, _reranker(data_dir)) if rerank else retriever
+
+
+def format_answer(generated: GeneratedAnswer) -> str:
+    """The answer followed by the pages its citations point to."""
+    lines = [generated.answer.text.strip()]
+    if generated.answer.citations:
+        lines += ["", "Sources:"]
+    for n in generated.answer.citations:
+        chunk = generated.chunks[n - 1]
+        anchor = f"#{chunk.anchors[0]}" if chunk.anchors else ""
+        lines.append(f"[{n}] {chunk.doc_id}{anchor}")
+    return "\n".join(lines)
+
+
+@app.command()
+def ask(
+    question: Annotated[str, typer.Argument(help="A question about FastAPI.")],
+    index: Annotated[str, typer.Option(help="Index name, e.g. heading-384.")] = "heading-384",
+    retriever: Annotated[RetrieverName, typer.Option(help="Retriever.")] = RetrieverName.HYBRID,
+    rerank: Annotated[bool, typer.Option(help="Rerank with the cross-encoder.")] = True,
+    model: Annotated[str, typer.Option(help="Ollama model that answers.")] = GENERATOR_MODEL,
+    data_dir: DataDir = Path("data"),
+) -> None:
+    """Answer a question from the docs, with sources. Needs Ollama: `docker compose up -d`."""
+    built = _retriever(retriever, rerank, _index(index, data_dir), True, data_dir)
+    try:
+        generated = answer_question(question, built, OllamaLLM(model))
+    except RuntimeError as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+    # Models write characters that a redirected Windows console (cp1252) cannot encode.
+    if isinstance(sys.stdout, TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")
+    typer.echo(format_answer(generated))
+
+
 @app.command("eval")
 def evaluate(
     config: Annotated[
@@ -106,15 +161,9 @@ def evaluate(
         _run_experiment(config, data_dir, results_dir)
         return
 
-    loaded = load_index(data_dir / "index" / index)
-    if loaded is None:
-        raise typer.BadParameter(f"no index {index!r}; run `rag-eval-lab ingest` first")
+    loaded = _index(index, data_dir)
     golden_set = _golden(golden, data_dir)
-    embedder = None if retriever is RetrieverName.BM25 else _embedder(data_dir)
-    instruction = BGE_QUERY_INSTRUCTION if query_instruction else ""
-    built = build_retriever(retriever, loaded, embedder, instruction)
-    if rerank:
-        built = RerankingRetriever(built, _reranker(data_dir))
+    built = _retriever(retriever, rerank, loaded, query_instruction, data_dir)
     report = evaluate_retrieval(built, golden_set.items, loaded.chunks)
 
     typer.echo(
