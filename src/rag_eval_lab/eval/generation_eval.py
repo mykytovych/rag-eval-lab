@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 from rag_eval_lab.eval.generation_metrics import AnswerChecks, check_answer
 from rag_eval_lab.eval.golden import GoldenItem
-from rag_eval_lab.generation import TOP_K, GeneratedAnswer, answer_question
-from rag_eval_lab.llm import LLM
+from rag_eval_lab.generation import TOP_K, Answer, GeneratedAnswer, answer_question
+from rag_eval_lab.llm import LLM, UnfinishedReplyError
 from rag_eval_lab.retrieval import Retriever
 
 
@@ -22,10 +22,15 @@ class GenerationResult:
 def evaluate_generation(
     retriever: Retriever, llm: LLM, items: Sequence[GoldenItem], k: int = TOP_K
 ) -> list[GenerationResult]:
+    """An unfinished reply is kept as an empty answer, which counts as a failure."""
     results = []
     for item in items:
         started = time.perf_counter()
-        generated = answer_question(item.question, retriever, llm, k)
+        try:
+            generated = answer_question(item.question, retriever, llm, k)
+        except UnfinishedReplyError:
+            nothing = Answer(text="", refused=False, citations=(), invalid_citations=())
+            generated = GeneratedAnswer(item.question, (), nothing)
         seconds = time.perf_counter() - started
         results.append(GenerationResult(item, generated, check_answer(item, generated), seconds))
     return results

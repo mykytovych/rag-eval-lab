@@ -1,0 +1,49 @@
+{"id": "v1-001", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 77.5}
+{"id": "v1-003", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 45.5}
+{"id": "v1-005", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately states ReDoc as the alternative documentation page alongside Swagger UI, directly matching the cited documentation excerpt."}, "seconds": 10.9}
+{"id": "v1-006", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly states that dependencies can be any callable (including classes) and is directly supported by the cited excerpt."}, "seconds": 56.0}
+{"id": "v1-008", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 85.1}
+{"id": "v1-009", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 103.1}
+{"id": "v1-010", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly identifies the TLS handshake as the step described in the cited excerpt, which explicitly states that this interaction establishes the connection and cryptographic keys."}, "seconds": 17.5}
+{"id": "v1-013", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly states that WebSocketException should be raised instead of HTTPException for rejecting connections, directly matching the cited excerpt's note that HTTPException doesn't make sense for WebSockets and WebSocketException is used instead."}, "seconds": 48.5}
+{"id": "v1-014", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 83.0}
+{"id": "v1-016", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 72.4}
+{"id": "v1-u02", "judge": "qwen3:4b", "verdict": {"correct": false, "grounded": true, "reason": "The answer claims specific Argon2 parameters are used by the tutorial, but the reference answer states the documentation does not specify them."}, "seconds": 102.0}
+{"id": "v1-020", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the CodeLens Navigation feature from the cited excerpt without adding unsupported claims or contradicting the reference answer."}, "seconds": 19.7}
+{"id": "v1-021", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 53.8}
+{"id": "v1-022", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the solution to free the slot before the response using `scope=\"function\"` as per the cited documentation."}, "seconds": 75.4}
+{"id": "v1-023", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 49.0}
+{"id": "v1-024", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 92.2}
+{"id": "v1-025", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly states that streaming JSON Lines from a regular def function is possible using yield and the return type is Iterable[Item], both claims directly supported by the cited excerpt."}, "seconds": 53.5}
+{"id": "v1-026", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 87.3}
+{"id": "v1-027", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly identifies the FastAPI version and configuration method for rejecting extra headers as directly supported by the cited documentation excerpts."}, "seconds": 33.9}
+{"id": "v1-029", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the rejection of the other model's parameters as per the cited documentation."}, "seconds": 87.8}
+{"id": "v1-030", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 60.4}
+{"id": "v1-031", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly identifies the two browser-based documentation interfaces (Swagger UI at /docs and ReDoc at /redoc) as described in the cited excerpts."}, "seconds": 65.8}
+{"id": "v1-032", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 79.5}
+{"id": "v1-033", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 60.4}
+{"id": "v1-034", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the GitHub watch method for FastAPI releases as stated in the cited documentation."}, "seconds": 47.4}
+{"id": "v1-053", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the union type declaration with the most specific model first as per the cited documentation."}, "seconds": 89.4}
+{"id": "v1-036", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 69.2}
+{"id": "v1-037", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The cited excerpts explicitly state that https://www.googleapis.com/auth/drive is used by Google as a scope, confirming its validity."}, "seconds": 64.2}
+{"id": "v1-040", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the equivalent idea as dependency injection and is supported by the cited documentation that lists providers as a common term."}, "seconds": 73.5}
+{"id": "v1-041", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 83.5}
+{"id": "v1-042", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the solution using lru_cache as detailed in the cited documentation excerpts."}, "seconds": 53.4}
+{"id": "v1-043", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 46.0}
+{"id": "v1-045", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer's claim that the detail can be a dict (or any JSON-convertible data) is explicitly stated in excerpt [2]."}, "seconds": 97.4}
+{"id": "v1-048", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly states the approach as demonstrated in the cited excerpt without adding unsupported claims."}, "seconds": 67.3}
+{"id": "v1-049", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 74.7}
+{"id": "v1-050", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer correctly identifies the `scopes` attribute as a list of strings for requested scopes, directly supported by the cited documentation excerpts."}, "seconds": 50.7}
+{"id": "v1-051", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 78.3}
+{"id": "v1-052", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 81.4}
+{"id": "v1-004", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": false, "reason": ""}, "seconds": 193.7}
+{"id": "v1-011", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately describes the solution and its effect, and all claims are supported by the cited documentation excerpts."}, "seconds": 176.8}
+{"id": "v1-012", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 133.7}
+{"id": "v1-017", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately reflects the TechEmpower benchmark results that FastAPI is slower than both Starlette and Uvicorn as described in the cited excerpts."}, "seconds": 128.0}
+{"id": "v1-018", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": false, "reason": ""}, "seconds": 163.2}
+{"id": "v1-019", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": false, "reason": "The answer claims that `fastapi run` means you don't need to run your own server, but the cited excerpt states that `fastapi run` starts a server (so it is running a server), making the claim unsupported."}, "seconds": 123.8}
+{"id": "v1-u04", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately reflects the documentation's description of waiting until a slot is released without a timeout."}, "seconds": 87.9}
+{"id": "v1-038", "judge": "qwen3:4b", "verdict": {"correct": false, "grounded": true, "reason": ""}, "seconds": 99.4}
+{"id": "v1-039", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer matches the reference definition and is directly supported by the cited excerpt."}, "seconds": 123.6}
+{"id": "v1-044", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": "The answer accurately explains the failure reason and provides two valid fixes directly supported by the cited documentation."}, "seconds": 125.6}
+{"id": "v1-047", "judge": "qwen3:4b", "verdict": {"correct": true, "grounded": true, "reason": ""}, "seconds": 181.9}

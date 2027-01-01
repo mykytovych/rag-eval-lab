@@ -61,8 +61,9 @@ def c(
     invalid: int = 0,
     precision: float | None = None,
     coverage: float | None = None,
+    failed: bool = False,
 ) -> AnswerChecks:
-    return AnswerChecks("x", answerable, refused, cited, invalid, precision, coverage)
+    return AnswerChecks("x", answerable, refused, failed, cited, invalid, precision, coverage)
 
 
 def test_summary_rates_by_hand() -> None:
@@ -71,16 +72,19 @@ def test_summary_rates_by_hand() -> None:
         c(True, False, invalid=2, precision=0.5, coverage=0.5),
         c(True, False, cited=False, coverage=0.0),
         c(True, True, cited=False, coverage=0.0),
+        c(True, False, cited=False, coverage=0.0, failed=True),
         c(False, True, cited=False),
         c(False, False),
+        c(False, False, cited=False, failed=True),
     ]
     assert summarize_checks(checks) == {
-        "answered": 3 / 4,  # one of four answerable questions was refused
+        "answered": 3 / 5,  # of five answerable questions one was refused and one failed
+        "failed": 2 / 8,
         "uncited": 1 / 3,  # of the three answers, one cites nothing
         "invalid_citations": 1 / 3,
         "citation_precision": 0.75,  # (1.0 + 0.5) / 2; the uncited answer has none
-        "fact_coverage": 1.5 / 4,  # (1 + 0.5 + 0 + 0) / 4
-        "correct_refusals": 1 / 2,
+        "fact_coverage": 1.5 / 5,  # (1 + 0.5 + 0 + 0 + 0) / 5
+        "correct_refusals": 1 / 3,  # a failure is not a refusal
     }
 
 

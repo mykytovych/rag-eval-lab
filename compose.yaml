@@ -22,6 +22,9 @@ services:
       HOME: /data # Ollama keeps its key and models under ~/.ollama
       OLLAMA_NO_CLOUD: "true" # cloud models would send prompts to ollama.com
       OLLAMA_MAX_LOADED_MODELS: "1" # a 16 GB laptop cannot hold several models at once
+      # llama-server keeps the state of past prompts in RAM, up to 8 GiB; that ran the VM out of
+      # memory after about 27 questions. Our prompts differ, so the cache is switched off.
+      LLAMA_ARG_CACHE_RAM: "0"
     mem_limit: 6g # past this only Ollama is killed, not the Docker VM
     ports:
       - "127.0.0.1:11434:11434"
