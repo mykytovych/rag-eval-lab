@@ -9,7 +9,8 @@ from typing import Protocol
 from urllib.parse import urlsplit
 
 DEFAULT_URL = "http://127.0.0.1:11434"
-_LOCAL_HOSTS = {"127.0.0.1", "localhost"}
+# "ollama" is the service name inside the compose network (ADR-026).
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "ollama"}
 # When the context overflows, Ollama silently drops part of the prompt and keeps generating.
 # Prompts are at most about 2000 tokens, so capping the reply prevents that (ADR-018).
 NUM_CTX = 6144
@@ -27,7 +28,15 @@ class Reply:
     cached: bool = False
 
 
-class UnfinishedReplyError(RuntimeError):
+class LLMError(RuntimeError):
+    """The model gave no usable reply."""
+
+
+class LLMTimeoutError(LLMError):
+    """The model did not reply in time."""
+
+
+class UnfinishedReplyError(LLMError):
     """The model reached the reply limit before it finished. The tokens were still used."""
 
     def __init__(self, message: str, prompt_tokens: int = 0, completion_tokens: int = 0) -> None:
@@ -104,13 +113,13 @@ class OllamaLLM:
                 reply = json.load(response)
         except urllib.error.HTTPError as error:
             detail = error.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Ollama returned {error.code}: {detail}") from error
+            raise LLMError(f"Ollama returned {error.code}: {detail}") from error
         except urllib.error.URLError as error:
-            raise RuntimeError(
+            raise LLMError(
                 f"cannot reach Ollama at {self._url} ({error.reason}); is the container running?"
             ) from error
         except TimeoutError as error:
-            raise RuntimeError(
+            raise LLMTimeoutError(
                 f"{self.model_id} did not reply within {self._timeout:.0f} seconds"
             ) from error
         prompt_tokens, completion_tokens = reply["prompt_eval_count"], reply["eval_count"]

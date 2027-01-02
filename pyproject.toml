@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "mykytovych" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.170.9",
     "huggingface-hub>=2.7.0",
     "numpy>=2.5.5",
     "onnxruntime>=1.32.0",
@@ -15,6 +16,7 @@ dependencies = [
     "pyyaml>=6.0.5",
     "tokenizers>=0.23.3",
     "typer>=0.29.3",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
@@ -22,6 +24,7 @@ rag-eval-lab = "rag_eval_lab.cli:app"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "mypy>=2.4",
     "pip-audit>=2.10",
     "pytest>=9.2",
