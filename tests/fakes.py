@@ -2,11 +2,12 @@
 
 import hashlib
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
 
 from rag_eval_lab.embeddings import Vectors
+from rag_eval_lab.llm import Reply
 
 
 def word_spans(text: str) -> list[tuple[int, int]]:
@@ -33,13 +34,15 @@ class FakeEmbedder:
 
 
 class FakeLLM:
-    """Returns replies from a function of the messages; records every call."""
+    """Returns replies from a function of the messages; counts words as tokens."""
 
     def __init__(self, reply: Callable[[str, str], str], model_id: str = "fake-llm") -> None:
         self.model_id = model_id
+        self.settings: Mapping[str, object] = {}
         self._reply = reply
         self.calls: list[tuple[str, str]] = []
 
-    def complete(self, system: str, user: str) -> str:
+    def complete(self, system: str, user: str) -> Reply:
         self.calls.append((system, user))
-        return self._reply(system, user)
+        text = self._reply(system, user)
+        return Reply(text, len(f"{system} {user}".split()), len(text.split()))

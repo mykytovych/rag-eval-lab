@@ -12,6 +12,7 @@ from typing import Any, Self
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from rag_eval_lab.cache import SqliteCache
 from rag_eval_lab.embeddings import Embedder
 from rag_eval_lab.eval.golden import GoldenSet
 from rag_eval_lab.eval.retrieval_eval import METRICS, RetrievalReport, evaluate_retrieval
@@ -95,10 +96,11 @@ def run_experiment(
     index_root: Path,
     embedder: Embedder,
     reranker: Reranker | None,
+    cache: SqliteCache,
 ) -> list[RunResult]:
     """Build any missing index, then evaluate every run of the grid on the golden set."""
     for chunking in config.grid.chunking:
-        ingest(corpus_root, index_root / chunking.name, chunking, embedder)
+        ingest(corpus_root, index_root / chunking.name, chunking, embedder, cache)
 
     instruction = BGE_QUERY_INSTRUCTION if config.query_instruction else ""
     results = []

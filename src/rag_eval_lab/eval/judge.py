@@ -66,4 +66,4 @@ def judge_answer(llm: LLM, item: GoldenItem, generated: GeneratedAnswer) -> Verd
     """Judge one answer that is not a refusal; None if the judge's reply cannot be read."""
     if generated.answer.refused:
         raise ValueError(f"{item.id}: refusals are scored by question kind, not judged")
-    return parse_verdict(llm.complete(JUDGE_PROMPT, build_judge_prompt(item, generated)))
+    return parse_verdict(llm.complete(JUDGE_PROMPT, build_judge_prompt(item, generated)).text)

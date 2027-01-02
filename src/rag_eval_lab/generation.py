@@ -2,10 +2,12 @@
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
-from rag_eval_lab.llm import LLM
+from rag_eval_lab.llm import LLM, UnfinishedReplyError
 from rag_eval_lab.models import Chunk
 from rag_eval_lab.retrieval import Retriever
+from rag_eval_lab.tracing import Trace, append_trace, record_stages, stage
 
 TOP_K = 5  # chunks given to the model
 REFUSAL = "The FastAPI documentation does not answer this question."
@@ -69,8 +71,34 @@ class GeneratedAnswer:
 
 
 def answer_question(
-    question: str, retriever: Retriever, llm: LLM, k: int = TOP_K
+    question: str,
+    retriever: Retriever,
+    llm: LLM,
+    k: int = TOP_K,
+    trace_file: Path | None = None,
 ) -> GeneratedAnswer:
-    chunks = [scored.chunk for scored in retriever.retrieve(question, k)]
-    reply = llm.complete(SYSTEM_PROMPT, build_prompt(question, chunks))
-    return GeneratedAnswer(question, tuple(chunks), parse_answer(reply, len(chunks)))
+    """Answer from the top `k` chunks. With `trace_file`, failed requests are traced too."""
+    trace = Trace(question=question, model=llm.model_id, system=SYSTEM_PROMPT)
+    try:
+        with record_stages(trace.seconds), stage("total"):
+            with stage("retrieve"):
+                scored = retriever.retrieve(question, k)
+            trace.chunks = [{"id": s.chunk.chunk_id, "score": s.score} for s in scored]
+            chunks = [s.chunk for s in scored]
+            trace.prompt = build_prompt(question, chunks)
+            with stage("generate"):
+                reply = llm.complete(SYSTEM_PROMPT, trace.prompt)
+        trace.answer = reply.text
+        trace.cached = reply.cached
+        trace.prompt_tokens = reply.prompt_tokens
+        trace.completion_tokens = reply.completion_tokens
+        return GeneratedAnswer(question, tuple(chunks), parse_answer(reply.text, len(chunks)))
+    except Exception as error:
+        trace.error = str(error)
+        if isinstance(error, UnfinishedReplyError):
+            trace.prompt_tokens = error.prompt_tokens
+            trace.completion_tokens = error.completion_tokens
+        raise
+    finally:
+        if trace_file is not None:
+            append_trace(trace_file, trace)

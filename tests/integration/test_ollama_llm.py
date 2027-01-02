@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 
 import pytest
 
-from rag_eval_lab.llm import MAX_REPLY_TOKENS, NUM_CTX, OllamaLLM, UnfinishedReplyError
+from rag_eval_lab.llm import MAX_REPLY_TOKENS, NUM_CTX, OllamaLLM, Reply, UnfinishedReplyError
 
 
 class StubOllama(BaseHTTPRequestHandler):
@@ -25,6 +25,8 @@ class StubOllama(BaseHTTPRequestHandler):
         reply = {
             "message": {"role": "assistant", "content": "Use Depends [1]."},
             "done_reason": self.done_reason,
+            "prompt_eval_count": 12,
+            "eval_count": 34,
         }
         payload = json.dumps(reply if self.status == 200 else {"error": "model not found"})
         self.send_response(self.status)
@@ -52,7 +54,7 @@ def server() -> Iterator[str]:
 def test_complete_sends_one_deterministic_chat_request(server: str) -> None:
     llm = OllamaLLM("qwen-test", base_url=server)
 
-    assert llm.complete("be brief", "how?") == "Use Depends [1]."
+    assert llm.complete("be brief", "how?") == Reply("Use Depends [1].", 12, 34)
     (request,) = StubOllama.requests
     assert request["path"] == "/api/chat"
     assert request["body"] == {
@@ -102,8 +104,9 @@ def test_a_slow_reply_is_reported_as_a_timeout(server: str) -> None:
 
 def test_a_reply_cut_at_the_limit_is_not_returned_as_an_answer(server: str) -> None:
     StubOllama.done_reason = "length"
-    with pytest.raises(UnfinishedReplyError, match="did not finish"):
+    with pytest.raises(UnfinishedReplyError, match="did not finish") as caught:
         OllamaLLM("m", base_url=server).complete("s", "u")
+    assert (caught.value.prompt_tokens, caught.value.completion_tokens) == (12, 34)
 
 
 def test_an_error_status_is_reported_with_the_server_message(server: str) -> None:
