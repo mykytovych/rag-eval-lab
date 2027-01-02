@@ -1,38 +1,74 @@
 # rag-eval-lab
 
-Question answering over the [FastAPI documentation](https://github.com/fastapi/fastapi/tree/master/docs)
-where quality is measured, not assumed.
+[![CI](https://github.com/mykytovych/rag-eval-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/mykytovych/rag-eval-lab/actions/workflows/ci.yml)
 
-The point of this project is not the chatbot. It is the evaluation harness around it:
-a reviewed golden dataset, retrieval and generation metrics, a YAML-driven experiment
-runner, cost/latency tracing, caching and a CI regression gate.
+A question-answering system over the
+[FastAPI documentation](https://github.com/fastapi/fastapi/tree/master/docs) where quality is
+measured, not assumed. The point is not the chatbot but the evaluation around it: a reviewed test
+set, metrics with confidence intervals, an LLM judge that is itself checked against a human,
+request traces, and a CI job that fails when search quality drops.
 
-Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
-Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
+It runs on a laptop at no cost: local embeddings, a local LLM, no paid API. Internet is needed only
+for the first downloads.
 
-> **Status:** stage 6 of 7 done. Retrieval and generation are measured on a reviewed 60-question
-> test set (results below), and `ask` answers with sources. The LLM judge failed its check against
-> manual labels, so answer quality is reported from the labels, not from the judge. Requests are
-> traced, and repeated work is cached. CI fails when retrieval quality drops.
+## Results at a glance
 
-## Usage
+| Question | Answer |
+|---|---|
+| Does the search find the right text? | recall@10 **0.91** [0.84, 0.97], nDCG@10 **0.76** [0.67, 0.84] |
+| Does hybrid search with a reranker beat plain BM25? | Yes, nDCG@10 by **+0.08** [0.01, 0.16] |
+| Are the answers correct? | **70%** [53%, 87%] of 30 answers labelled by hand |
+| Are they supported by what they cite? | **80%** [63%, 93%] of the same answers |
+| Can the LLM judge replace the labels? | **No.** It caught 1 of 9 wrong answers; Cohen's kappa is 0.15 |
+| How long does an answer take on a 4 GB GPU? | median **77 s**, p95 234 s; 1.8 s from the cache |
+
+Three findings that only measuring could show:
+
+- **The judge looked fine until it was checked.** It agreed with the labels on 73% of the answers,
+  yet only because most answers are correct. It would have reported 97% correct instead of 70%.
+- **The dev set misled.** Its best configuration is mid-table on the test set.
+- **Rephrased questions are the weak spot.** Answers to questions in the wording of the docs were
+  correct 11 times out of 11, the paraphrased and multi-fact ones 10 out of 18.
+
+All tables and how to read them: [docs/results.md](docs/results.md).
+
+## How it works
+
+Answering a question; every request is traced:
+
+```mermaid
+flowchart LR
+    index[(Index of the<br/>FastAPI docs)] --> search[BM25 + dense<br/>search, then<br/>reranker]
+    question([Question]) --> search
+    search --> cache[Cache]
+    cache -->|miss| llm[Local LLM]
+    llm --> answer([Answer with<br/>sources])
+    cache -->|hit| answer
+```
+
+Measuring it:
+
+```mermaid
+flowchart LR
+    golden[Golden set<br/>60 questions] --> search[Search metrics<br/>with intervals] --> gate[CI gate]
+    golden --> answers[Saved answers] --> checks[Checks without<br/>an LLM]
+    answers --> labels[30 blind<br/>manual labels] --> agreement[Agreement:<br/>accuracy, kappa]
+    answers --> judge[LLM judge] --> agreement
+    traces[(Traces)] --> report[Latency, cost,<br/>cache hit rate]
+```
+
+## Quick start
+
+Requires [uv](https://docs.astral.sh/uv/) and git; uv installs the pinned Python itself. Without a
+GPU you can build the index and run the whole retrieval evaluation:
 
 ```bash
 uv sync --locked
-uv run rag-eval-lab ingest                                            # heading-aware, 384 tokens
-uv run rag-eval-lab ingest --strategy fixed --max-tokens 256 --overlap 32
+uv run rag-eval-lab ingest     # downloads the docs and the embedding model, builds the index
+uv run rag-eval-lab eval --golden data/golden/golden_v1.yaml --rerank --baseline experiments/baseline.yaml
 ```
 
-The first run downloads the pinned docs snapshot (about 4 MB, via git) and the embedding model
-(about 135 MB, SHA-256 verified) into `data/`. Each configuration gets its own index in
-`data/index/<strategy>-<size>[-<overlap>]/`. Re-running is incremental: only pages whose cleaned
-text changed are re-chunked and re-embedded. Embeddings are also cached by content, so another
-configuration does not embed the same chunk again
-([ADR-024](docs/decisions/024-embedding-cache.md)).
-
-Ask a question. Answers come from a local model served by Ollama in Docker, bound to `127.0.0.1`
-([compose.yaml](compose.yaml); it expects an NVIDIA GPU). The image is about 3.5 GB and the model
-2.2 GB ([ADR-018](docs/decisions/018-generator-model.md)):
+Answers need Docker and an NVIDIA GPU. The Ollama image is about 3.5 GB, the model 2.2 GB:
 
 ```bash
 docker compose up -d
@@ -40,194 +76,67 @@ docker compose exec ollama ollama pull granite4.2:3b
 uv run rag-eval-lab ask "How do I return a 404 error to the client?"
 ```
 
-The answer cites numbered excerpts and lists their pages; if the docs do not cover the question,
-it says so ([ADR-015](docs/decisions/015-answer-and-citation-format.md)). Expect about a minute
-per answer on a 4 GB GPU.
+```text
+Raise an HTTPException with status_code=404 (as shown in excerpt [2]) to indicate a missing item [2].
+The client will then receive an HTTP 404 response and a JSON body containing the detail you provided
+(as described in excerpt [3]) [3].
 
-An identical request is answered from a local cache; `--no-cache` asks the model again
-([ADR-023](docs/decisions/023-answer-cache.md)). Every request is traced to
-`data/traces/ask.jsonl`, which stays on your machine: it holds the questions as typed. Summarise
-latency, tokens, estimated cost and cache hit rate with:
-
-```bash
-uv run rag-eval-lab report
-uv run rag-eval-lab report --traces results/stage5_latency/traces.jsonl   # the run reported below
+Sources:
+[2] tutorial/handling-errors.md#raise-an-httpexception-in-your-code
+[3] tutorial/handling-errors.md#the-resulting-response
 ```
 
-The same over HTTP, `POST /ask` on `127.0.0.1:8000` ([ADR-025](docs/decisions/025-ask-api.md)).
-Run `rag-eval-lab ingest` once first; the container mounts its models and index
-([ADR-026](docs/decisions/026-app-image.md)):
+A guided tour of about five minutes: [docs/demo.md](docs/demo.md).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `rag-eval-lab ingest` | Builds or updates an index; only changed pages are embedded again |
+| `rag-eval-lab ask "..."` | Answers with sources; `--no-cache` asks the model again |
+| `rag-eval-lab eval` | Evaluates one retriever, or with `--config` a whole grid, on a golden set |
+| `rag-eval-lab report` | p50/p95 latency, tokens, estimated cost and cache hit rate of traced requests |
+
+Run them with `uv run`; `--help` lists the options. Requests are traced to `data/traces/ask.jsonl`,
+which stays on your machine: it holds the questions as typed.
+
+The same as an API, `POST /ask` on `127.0.0.1:8000`. Run `ingest` once first:
 
 ```bash
-docker compose --profile api up -d --build                                # Ollama and the API
-uv run uvicorn rag_eval_lab.api:create_app_from_env --factory             # or the API without Docker
+docker compose --profile api up -d --build                      # Ollama and the API
+uv run uvicorn rag_eval_lab.api:create_app_from_env --factory   # or the API without Docker
 curl -H "Content-Type: application/json" -d '{"question": "How do I return a 404?"}' \
   http://127.0.0.1:8000/ask
 ```
 
-The response holds the answer, its sources, whether it was refused or cached, and the time. 503
-means that Ollama cannot be used, 504 that the model did not finish. Settings are in
+503 means that Ollama cannot be used, 504 that the model did not finish. Settings are in
 [.env.example](.env.example).
 
-Evaluate one retriever (`bm25`, `dense` or `hybrid`, optionally with `--rerank`) on a golden
-set, or a whole experiment grid from a YAML file:
+## Reproduce the results
 
-```bash
-uv run rag-eval-lab eval --index heading-384 --retriever hybrid --rerank
-uv run rag-eval-lab eval --config experiments/stage3_test.yaml
-```
-
-The golden set is first validated against the corpus: every evidence quote must occur in its
-labelled section ([ADR-007](docs/decisions/007-golden-labels-and-relevance.md)). Every run
-reports recall@5, recall@10, MRR@10 and nDCG@10. An experiment builds missing indexes, then
-writes one JSON per run and a `comparison.md` with 95% paired bootstrap intervals to
-`results/<experiment>/` ([ADR-011](docs/decisions/011-confidence-intervals.md),
-[ADR-013](docs/decisions/013-experiment-runner.md)). The reranker
-(`cross-encoder/ms-marco-MiniLM-L6-v2`, about 91 MB) is downloaded on first use.
-
-Golden sets: `data/golden/golden_v0.yaml` is the 17-question dev set used for tuning and error
-analysis (`experiments/stage3_dev.yaml`). `golden_v1.yaml` is the test set: 60 questions (52
-answerable, 8 without an answer in the docs), written from a seeded random sample of sections
-(`scripts/sample_sections.py`), with alternative evidence found by pooling every run
-(`scripts/pool_candidates.py`), see [ADR-010](docs/decisions/010-golden-v1.md). Each question has
-a kind: lexical (shares the section's wording), paraphrase, multi-fact, unanswerable or near miss.
-
-CI runs the retrieval evaluation on every pull request and fails if nDCG@10 or recall@10 falls more
-than 0.02 below [experiments/baseline.yaml](experiments/baseline.yaml)
-([ADR-027](docs/decisions/027-ci-regression-gate.md)). The same check locally:
-
-```bash
-uv run rag-eval-lab eval --golden data/golden/golden_v1.yaml --rerank --baseline experiments/baseline.yaml
-```
-
-## Results: retrieval (stage 3)
-
-Golden v1, 52 answerable questions, top 10 chunks per question, means with 95% paired bootstrap
-intervals. Selected runs; all 30 are in
-[results/stage3_test/comparison.md](results/stage3_test/comparison.md).
-
-| run | recall@10 | nDCG@10 | Δ nDCG@10 vs BM25 |
-|---|---|---|---|
-| BM25, heading chunks of 384 tokens (baseline) | 0.83 [0.72, 0.92] | 0.68 [0.57, 0.78] | |
-| dense (bge-small-en-v1.5) | 0.84 [0.73, 0.92] | 0.71 [0.61, 0.80] | +0.03 [-0.07, 0.13] |
-| hybrid (BM25 + dense, RRF) | 0.88 [0.78, 0.95] | 0.74 [0.64, 0.82] | +0.06 [0.00, 0.11] |
-| hybrid + cross-encoder reranker (best) | 0.91 [0.84, 0.97] | 0.76 [0.67, 0.84] | +0.08 [0.01, 0.16] |
-
-nDCG@10 by question kind for the same runs:
-
-| run | lexical (n=20) | paraphrase (n=23) | multi-fact (n=9) |
-|---|---|---|---|
-| BM25 | 0.91 [0.83, 0.98] | 0.57 [0.41, 0.73] | 0.43 [0.22, 0.66] |
-| dense | 0.89 [0.81, 0.96] | 0.61 [0.44, 0.78] | 0.53 [0.31, 0.73] |
-| hybrid | 0.96 [0.91, 1.00] | 0.62 [0.47, 0.77] | 0.52 [0.28, 0.75] |
-| hybrid + reranker | 0.96 [0.91, 1.00] | 0.63 [0.49, 0.76] | 0.64 [0.44, 0.83] |
-
-What this shows:
-
-- Every system finds lexical questions (0.9 or more). The real differences, and the real
-  weakness, are paraphrased (about 0.6) and multi-fact questions.
-- Hybrid search with the reranker is the best run, but only 3 of the 29 runs beat the BM25
-  baseline with an interval that does not go below zero. Most differences in the grid are noise
-  at this sample size.
-- Chunking matters per kind: large fixed windows (510 tokens) reach the highest multi-fact
-  scores (up to 0.72), where both facts often sit in one chunk, but lose on lexical ones (0.71
-  to 0.89, against 0.96 for the best heading-based runs).
-- The dev set misled: its best run (heading-510 dense with the reranker) is mid-table on the test
-  set, at 0.70. That is why reported numbers come only from the test set.
-
-## Results: generation (stage 4)
-
-`granite4.2:3b` answers the 60 questions of golden v1 from the top 5 chunks of the best retriever
-(hybrid + reranker). Raw answers, labels and verdicts are in
-[results/stage4_test](results/stage4_test).
-
-Checks that need no LLM:
-
-| check | result |
-|---|---|
-| answerable questions answered | 47 of 52; 4 replies hit the length limit, 1 was refused |
-| questions without an answer refused | 6 of 8 |
-| answers without a citation, or citing an excerpt that does not exist | 0 of 47 |
-| cited excerpts that hold labelled evidence | 0.71 [0.60, 0.81] |
-| labelled facts found in the cited excerpts | 0.75 [0.63, 0.86] |
-| time per question on a 4 GB GPU | median 59 s, maximum 212 s |
-
-30 of the 49 written answers, drawn in proportion to the question kinds, were labelled by hand
-without seeing the judge's verdicts ([ADR-017](docs/decisions/017-judge-validation.md)):
-
-| manual labels | all (n=30) | lexical (n=11) | paraphrase (n=13) | multi-fact (n=5) |
-|---|---|---|---|---|
-| correct | 0.70 [0.53, 0.87] | 11 | 8 | 2 |
-| every claim supported by the cited excerpts | 0.80 [0.63, 0.93] | 10 | 10 | 3 |
-
-The 30th answer is to a near-miss question, v1-u02, and labelling it exposed a mistake in the
-golden set. Its reference says that the docs do not give the Argon2 parameters, but the model found
-them inside an example password hash (`m=65536,t=3,p=4`). The answer is counted as incorrect here,
-as the reference says; the golden set is not changed after the fact.
-
-**Can an LLM judge replace the labels? Not this one.** `qwen3:4b` graded the same 30 answers:
-
-| | correct | grounded |
+| Result | Command | Needs |
 |---|---|---|
-| agreement with the labels | 0.73 [0.57, 0.87] | 0.87 [0.73, 0.97] |
-| Cohen's kappa (0 is chance, 1 is full agreement) | 0.15 [0.00, 0.44] | 0.44 [0.00, 0.87] |
-| bad answers it caught | 1 of 9 | 2 of 6 |
+| The best retrieval run | the `eval` command of the quick start | CPU, a few minutes |
+| All 30 retrieval runs | `rag-eval-lab eval --config experiments/stage3_test.yaml` | CPU |
+| Judge against the labels | `python scripts/compare_labels.py results/stage4_test` | nothing, uses the saved files |
+| Latency and cost | `rag-eval-lab report --traces results/stage5_latency/traces.jsonl` | nothing, uses the saved file |
+| New answers | `python scripts/generate_answers.py data/golden/golden_v1.yaml OUT_DIR` | GPU, more than an hour |
+| New verdicts | `python scripts/judge_answers.py data/golden/golden_v1.yaml OUT_DIR` | GPU, more than an hour; `ollama pull qwen3:4b` |
 
-What this shows:
+Run the commands with `uv run`. Retrieval gives the same numbers on Windows and on Linux. New answers will differ a little from the
+saved ones, and new answers need new labels.
 
-- The judge would have reported 97% correct where the labels say 70%. Its plain agreement of 0.73
-  looks acceptable only because most answers are correct; kappa and the caught answers show the
-  problem. Its scores are therefore indicative only and decide nothing
-  ([ADR-020](docs/decisions/020-use-of-the-judge.md)).
-- The one bad answer that the judge caught is v1-u02, whose reference is wrong. Without it the
-  judge called all 29 other answers correct, and its kappa is 0.
-- Generation has the same weak spot as retrieval: all 11 lexical answers are correct, but only 10
-  of the 18 paraphrase and multi-fact ones.
-- A citation is not a proof. Every answer cites something, yet 6 of 30 contain a claim that the
-  cited text does not support.
-
-## Results: latency, cost and caches (stage 5)
-
-20 questions of golden v1, each asked twice, the first time with an empty answer cache
-(`scripts/trace_workload.py`, GTX 1650 Ti with 4 GB):
-
-| | p50 | p95 |
-|---|---|---|
-| sent to the model (n=22), total | 76.6 s | 234 s |
-| retrieval, of which nearly all is the reranker on the CPU | 2.2 s | 2.7 s |
-| generation | 74.5 s | 232 s |
-| from the cache (n=18), total | 1.8 s | 2.9 s |
-| reply tokens, reasoning included | 1622 | 4096 |
-
-- **The model is the bottleneck:** 97% of the time. Answers are at most four sentences, so most of
-  the 1622 tokens are reasoning that the user never sees.
-- **The slowest requests are the failed ones.** 3 of the 22 hit the reply limit of 4096 tokens
-  after about four minutes. They are not cached. One of the two questions concerned failed again
-  when it was repeated, the other was answered.
-- **Estimated cost: $0.55 per 1000 requests without the cache**, 84% of it for reply tokens. This
-  is what the tokens would cost at the list price of a larger hosted Granite model
-  ([ADR-022](docs/decisions/022-cost-estimate.md)); running locally costs nothing.
-- **Embedding cache:** building the `heading-510` index after `heading-384` took 77% of its
-  vectors from the cache: 49 s, against 157 s for the first index. Over all five indexes of
-  stage 3, 29% of the chunks repeat.
+The test set is `data/golden/golden_v1.yaml`; `golden_v0.yaml` holds 17 questions for tuning. Before
+every evaluation each labelled quote is checked against the docs.
 
 ## Limitations
 
-- **CI checks retrieval only.** Answers need a GPU and, as the judge is not reliable, a human. A
-  change that makes the answers worse but keeps retrieval intact passes.
-- **The API is for local use.** It has no authentication or rate limit and keeps the connection open
-  while the model works, which takes one to four minutes.
-- **Latency is from one laptop.** 22 model requests are few for a p95; here it is set by the
-  unfinished replies. Speed also varies between runs: the median was 59 s in stage 4, on all 60
-  questions and with the same model and settings.
-- **The cache hit rate is not a finding.** The 45% in the stage 5 report follows from asking every
-  question twice. Real users rarely type a question in exactly the same way.
 - **Answer quality rests on 30 labels.** The interval for correct answers is 0.53 to 0.87. The
   share is among written answers only; refused and unfinished questions are not in it.
 - **No automatic measure of correctness.** After a change of the model or the prompt, answers have
   to be labelled by hand again.
-- **Generation is not exactly reproducible.** Even at temperature 0 with a fixed seed, the models'
-  reasoning varies between runs, and one answer got different judge verdicts in two runs.
+- **CI checks retrieval only.** Answers need a GPU and, as the judge is not reliable, a human. A
+  change that makes the answers worse but keeps retrieval intact passes.
 - **Small test set.** 52 answerable questions give nDCG@10 intervals of about ±0.09, and up to
   ±0.24 for the 9 multi-fact questions. Differences smaller than that are not established.
 - **Questions are written from the sampled section.** They share its vocabulary, which favours
@@ -241,24 +150,66 @@ What this shows:
   new system that finds it would be scored too low.
 - **Few questions without an answer.** There are only 8, so "6 of 8 refused" is a rough sign, not
   a rate. One of the two that were not refused is v1-u02, which the docs do answer.
+- **Generation is not exactly reproducible.** Even at temperature 0 with a fixed seed, the models'
+  reasoning varies between runs, and one answer got different judge verdicts in two runs.
+- **Latency is from one laptop.** 22 model requests are few for a p95; here it is set by the
+  unfinished replies. Speed also varies between runs: the median was 59 s in stage 4, on all 60
+  questions and with the same model and settings.
+- **The cache hit rate is not a finding.** The 45% in the stage 5 report follows from asking every
+  question twice. Real users rarely type a question in exactly the same way.
+- **The API is for local use.** It has no authentication or rate limit and keeps the connection open
+  while the model works, which takes one to four minutes.
 - **One docs snapshot, English only.** FastAPI 0.168.1. The docs themselves can be outdated: one
   drafted question was dropped because the docs claim an error that does not happen on Python
   3.10+.
+- **Changing the chunker needs a manual step.** The reuse check compares page content and chunking
+  settings, not the chunking code: delete `data/index/<name>/` to rebuild an index.
 
-Known limitation: the reuse check compares page content and chunking settings, not the chunking
-code. After changing the chunker, delete `data/index/<name>/` to rebuild it.
+## Design decisions
+
+Every decision has a short record with the options, the choice and its consequences.
+
+| Area | ADR | Decision |
+|---|---|---|
+| Foundations | [001](docs/decisions/001-local-llm-via-ollama.md) | Local models served by Ollama, no paid API |
+|  | [002](docs/decisions/002-security-baseline.md) | Locked dependencies, pinned images, everything on `127.0.0.1`, no telemetry |
+|  | [003](docs/decisions/003-corpus-source-and-scope.md) | FastAPI docs, pinned to one commit |
+|  | [014](docs/decisions/014-ollama-client.md) | A small client on the standard library instead of an SDK |
+| Retrieval | [004](docs/decisions/004-chunking.md) | Chunk sizes counted in tokens; fixed windows against heading-aware chunks |
+|  | [005](docs/decisions/005-embedding-model-and-runtime.md) | `bge-small-en-v1.5` on ONNX Runtime, checked by SHA-256 |
+|  | [006](docs/decisions/006-vector-store.md) | Exact search over files instead of a vector database |
+|  | [008](docs/decisions/008-bm25.md) | Our own Okapi BM25 |
+|  | [009](docs/decisions/009-hybrid-fusion.md) | Reciprocal Rank Fusion |
+|  | [012](docs/decisions/012-reranker.md) | MiniLM cross-encoder over the top 30 |
+| Evaluation | [007](docs/decisions/007-golden-labels-and-relevance.md) | Evidence is labelled as facts with quotes, not as chunk ids |
+|  | [010](docs/decisions/010-golden-v1.md) | 60 test questions from a seeded sample; the dev set stays separate |
+|  | [011](docs/decisions/011-confidence-intervals.md) | Paired percentile bootstrap |
+|  | [013](docs/decisions/013-experiment-runner.md) | One YAML file describes a grid of runs |
+|  | [027](docs/decisions/027-ci-regression-gate.md) | CI fails on a drop of more than 0.02 |
+| Generation and judge | [015](docs/decisions/015-answer-and-citation-format.md) | `[n]` citations and one fixed refusal sentence |
+|  | [018](docs/decisions/018-generator-model.md) | `granite4.2:3b`, with a limit on the reply length |
+|  | [016](docs/decisions/016-llm-judge.md) | Two yes/no verdicts: correct and grounded |
+|  | [019](docs/decisions/019-judge-model.md) | `qwen3:4b`, a different model family |
+|  | [017](docs/decisions/017-judge-validation.md) | 30 blind manual labels |
+|  | [020](docs/decisions/020-use-of-the-judge.md) | The judge decides nothing, because it agrees poorly with the labels |
+| Running it | [021](docs/decisions/021-request-traces.md) | One JSON line per request |
+|  | [022](docs/decisions/022-cost-estimate.md) | Token counts at the list price of a hosted model |
+|  | [023](docs/decisions/023-answer-cache.md) | Keyed by a hash of the whole model request |
+|  | [024](docs/decisions/024-embedding-cache.md) | Chunks are embedded once across configurations |
+|  | [025](docs/decisions/025-ask-api.md) | A plain request that waits for the answer |
+|  | [026](docs/decisions/026-app-image.md) | Code only; models and index are mounted read-only |
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/). uv installs the pinned Python 3.12 itself.
-
 ```bash
-uv sync --locked          # install exactly what uv.lock pins, with hash checks
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
-uv run pytest             # embedder tests are skipped until the model is downloaded
+uv run pytest             # tests of the real embedder are skipped until the model is downloaded
 ```
+
+CI runs the same checks, audits the dependencies for known vulnerabilities and compares retrieval
+quality with the baseline. It needs no keys and no GPU: the tests use a fake LLM.
 
 ## Security
 
@@ -266,10 +217,6 @@ Security of the developer machine is a first-class requirement; the baseline is 
 [ADR-002](docs/decisions/002-security-baseline.md). Among others: dependencies are locked with hashes
 and audited in CI, containers run without root or extra privileges and listen on `127.0.0.1` only,
 and the telemetry that ONNX Runtime sends by default on Linux is switched off.
-
-## Design decisions
-
-Architecture decision records live in [docs/decisions](docs/decisions/).
 
 ## License
 
