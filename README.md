@@ -38,10 +38,9 @@ Answering a question; every request is traced:
 
 ```mermaid
 flowchart LR
-    docs[FastAPI docs] --> index[(Index)]
-    index --> search[BM25 + dense<br/>search, then<br/>reranker]
+    index[(Index of the<br/>FastAPI docs)] --> search[BM25 + dense<br/>search, then<br/>reranker]
     question([Question]) --> search
-    search -->|5 chunks| cache{Cache}
+    search --> cache[Cache]
     cache -->|miss| llm[Local LLM]
     llm --> answer([Answer with<br/>sources])
     cache -->|hit| answer
