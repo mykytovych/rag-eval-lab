@@ -3,6 +3,7 @@
 #
 #   docker compose up -d
 #   docker compose exec ollama ollama pull <model>
+#   docker compose --profile api up -d --build   # Ollama and the API on http://127.0.0.1:8000
 #   docker compose down        # add -v to delete the downloaded models too
 
 services:
@@ -42,6 +43,27 @@ services:
     depends_on:
       ollama-volume-owner:
         condition: service_completed_successfully
+    restart: "no"
+
+  # POST /ask (ADR-025). Needs `rag-eval-lab ingest` once: models and index come from ./data.
+  api:
+    build: .
+    profiles: [api]
+    environment:
+      OLLAMA_URL: http://ollama:11434
+    mem_limit: 2g # about 950 MB in use after one question
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data/models:/data/models:ro
+      - ./data/index:/data/index:ro
+      - ./data/cache:/data/cache
+      - ./data/traces:/data/traces
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      - ollama
     restart: "no"
 
 volumes:

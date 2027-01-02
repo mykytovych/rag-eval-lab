@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+import yaml
 
 from rag_eval_lab.cache import CachedLLM, SqliteCache
 from rag_eval_lab.embeddings import OnnxEmbedder, ensure_model
@@ -18,6 +19,7 @@ from rag_eval_lab.eval.experiment import (
     summarize,
     write_results,
 )
+from rag_eval_lab.eval.gate import find_regressions
 from rag_eval_lab.eval.golden import GoldenSet, load_golden, validate_golden
 from rag_eval_lab.eval.retrieval_eval import METRICS, evaluate_retrieval
 from rag_eval_lab.generation import GeneratedAnswer, answer_question
@@ -176,6 +178,9 @@ def evaluate(
     golden: Annotated[Path, typer.Option(help="Golden set YAML.")] = Path(
         "data/golden/golden_v0.yaml"
     ),
+    baseline: Annotated[
+        Path | None, typer.Option(help="YAML of metric means; fail if one drops below them.")
+    ] = None,
     query_instruction: Annotated[
         bool, typer.Option(help="Prefix dense queries with the bge retrieval instruction.")
     ] = True,
@@ -203,6 +208,14 @@ def evaluate(
         note = f"{q.unreachable} quote(s) in no chunk" if q.unreachable else ""
         typer.echo(f"{q.id:<12}" + "".join(f"{q.metrics[m]:>11.2f}" for m in METRICS) + f"  {note}")
     typer.echo(f"{'mean':<12}" + "".join(f"{report.mean(m):>11.3f}" for m in METRICS))
+
+    if baseline is not None:
+        expected = yaml.safe_load(baseline.read_text(encoding="utf-8"))
+        regressions = find_regressions({m: report.mean(m) for m in METRICS}, expected)
+        if regressions:
+            typer.echo("Regression:\n  " + "\n  ".join(regressions), err=True)
+            raise typer.Exit(1)
+        typer.echo(f"no regression against {baseline}")
 
 
 def _run_experiment(path: Path, data_dir: Path, results_dir: Path) -> None:

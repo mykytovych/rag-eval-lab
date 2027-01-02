@@ -1,0 +1,4 @@
+# Retrieval quality that CI must not lose (ADR-027): heading-384, hybrid search and the reranker
+# on golden v1, from results/stage3_test. Update it only together with a deliberate change.
+ndcg@10: 0.7596
+recall@10: 0.9135

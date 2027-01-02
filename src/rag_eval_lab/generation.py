@@ -68,6 +68,7 @@ class GeneratedAnswer:
     question: str
     chunks: tuple[Chunk, ...]  # the excerpts in prompt order: citation n is chunks[n - 1]
     answer: Answer
+    cached: bool = False
 
 
 def answer_question(
@@ -92,7 +93,8 @@ def answer_question(
         trace.cached = reply.cached
         trace.prompt_tokens = reply.prompt_tokens
         trace.completion_tokens = reply.completion_tokens
-        return GeneratedAnswer(question, tuple(chunks), parse_answer(reply.text, len(chunks)))
+        answer = parse_answer(reply.text, len(chunks))
+        return GeneratedAnswer(question, tuple(chunks), answer, reply.cached)
     except Exception as error:
         trace.error = str(error)
         if isinstance(error, UnfinishedReplyError):

@@ -9,7 +9,14 @@ from typing import Any, ClassVar
 
 import pytest
 
-from rag_eval_lab.llm import MAX_REPLY_TOKENS, NUM_CTX, OllamaLLM, Reply, UnfinishedReplyError
+from rag_eval_lab.llm import (
+    MAX_REPLY_TOKENS,
+    NUM_CTX,
+    LLMTimeoutError,
+    OllamaLLM,
+    Reply,
+    UnfinishedReplyError,
+)
 
 
 class StubOllama(BaseHTTPRequestHandler):
@@ -98,7 +105,7 @@ def test_context_and_reply_limit_can_be_set(server: str) -> None:
 
 def test_a_slow_reply_is_reported_as_a_timeout(server: str) -> None:
     StubOllama.delay = 0.5
-    with pytest.raises(RuntimeError, match="did not reply within"):
+    with pytest.raises(LLMTimeoutError, match="did not reply within"):
         OllamaLLM("m", base_url=server, timeout=0.1).complete("s", "u")
 
 

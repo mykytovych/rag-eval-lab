@@ -6,11 +6,11 @@ from pathlib import Path
 from typing import Protocol
 
 import numpy as np
-import onnxruntime as ort
 from numpy.typing import NDArray
 from tokenizers import Tokenizer
 
 from rag_eval_lab.hub import ensure_files
+from rag_eval_lab.onnx_session import cpu_session
 
 MODEL_REPO = "BAAI/bge-small-en-v1.5"
 MODEL_REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
@@ -50,9 +50,7 @@ class OnnxEmbedder:
         # The file ships with truncation settings; turn them off so token counts are honest.
         self._tokenizer.no_truncation()
         self._tokenizer.no_padding()
-        self._session = ort.InferenceSession(
-            str(model_dir / "onnx/model.onnx"), providers=["CPUExecutionProvider"]
-        )
+        self._session = cpu_session(model_dir / "onnx/model.onnx")
         self._inputs = {i.name for i in self._session.get_inputs()}
         self._batch_size = batch_size
 
