@@ -10,10 +10,10 @@ runner, cost/latency tracing, caching and a CI regression gate.
 Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
-> **Status:** stage 5 of 7 done. Retrieval and generation are measured on a reviewed 60-question
+> **Status:** stage 6 of 7 done. Retrieval and generation are measured on a reviewed 60-question
 > test set (results below), and `ask` answers with sources. The LLM judge failed its check against
 > manual labels, so answer quality is reported from the labels, not from the judge. Requests are
-> traced, and repeated work is cached.
+> traced, and repeated work is cached. CI fails when retrieval quality drops.
 
 ## Usage
 
@@ -54,6 +54,21 @@ uv run rag-eval-lab report
 uv run rag-eval-lab report --traces results/stage5_latency/traces.jsonl   # the run reported below
 ```
 
+The same over HTTP, `POST /ask` on `127.0.0.1:8000` ([ADR-025](docs/decisions/025-ask-api.md)).
+Run `rag-eval-lab ingest` once first; the container mounts its models and index
+([ADR-026](docs/decisions/026-app-image.md)):
+
+```bash
+docker compose --profile api up -d --build                                # Ollama and the API
+uv run uvicorn rag_eval_lab.api:create_app_from_env --factory             # or the API without Docker
+curl -H "Content-Type: application/json" -d '{"question": "How do I return a 404?"}' \
+  http://127.0.0.1:8000/ask
+```
+
+The response holds the answer, its sources, whether it was refused or cached, and the time. 503
+means that Ollama cannot be used, 504 that the model did not finish. Settings are in
+[.env.example](.env.example).
+
 Evaluate one retriever (`bm25`, `dense` or `hybrid`, optionally with `--rerank`) on a golden
 set, or a whole experiment grid from a YAML file:
 
@@ -76,6 +91,14 @@ answerable, 8 without an answer in the docs), written from a seeded random sampl
 (`scripts/sample_sections.py`), with alternative evidence found by pooling every run
 (`scripts/pool_candidates.py`), see [ADR-010](docs/decisions/010-golden-v1.md). Each question has
 a kind: lexical (shares the section's wording), paraphrase, multi-fact, unanswerable or near miss.
+
+CI runs the retrieval evaluation on every pull request and fails if nDCG@10 or recall@10 falls more
+than 0.02 below [experiments/baseline.yaml](experiments/baseline.yaml)
+([ADR-027](docs/decisions/027-ci-regression-gate.md)). The same check locally:
+
+```bash
+uv run rag-eval-lab eval --golden data/golden/golden_v1.yaml --rerank --baseline experiments/baseline.yaml
+```
 
 ## Results: retrieval (stage 3)
 
@@ -190,6 +213,10 @@ What this shows:
 
 ## Limitations
 
+- **CI checks retrieval only.** Answers need a GPU and, as the judge is not reliable, a human. A
+  change that makes the answers worse but keeps retrieval intact passes.
+- **The API is for local use.** It has no authentication or rate limit and keeps the connection open
+  while the model works, which takes one to four minutes.
 - **Latency is from one laptop.** 22 model requests are few for a p95; here it is set by the
   unfinished replies. Speed also varies between runs: the median was 59 s in stage 4, on all 60
   questions and with the same model and settings.
@@ -236,7 +263,9 @@ uv run pytest             # embedder tests are skipped until the model is downlo
 ## Security
 
 Security of the developer machine is a first-class requirement; the baseline is described in
-[ADR-002](docs/decisions/002-security-baseline.md).
+[ADR-002](docs/decisions/002-security-baseline.md). Among others: dependencies are locked with hashes
+and audited in CI, containers run without root or extra privileges and listen on `127.0.0.1` only,
+and the telemetry that ONNX Runtime sends by default on Linux is switched off.
 
 ## Design decisions
 
