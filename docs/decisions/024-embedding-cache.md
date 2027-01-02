@@ -28,3 +28,14 @@ value is the vector, in `data/cache/embeddings.sqlite`.
 - This is separate from the reuse of unchanged pages in `ingest`, which works only within one
   configuration.
 - Another embedding model or revision never reads old vectors.
+
+## Measured 2027-01-02
+
+| Index | Embedded | From the cache | Time |
+|---|---|---|---|
+| `heading-384`, empty cache | 1372 | 0 | 157 s |
+| `heading-510` after it | 286 | 945 (77%) | 49 s |
+| `heading-384` again, in a new folder | 0 | 1372 | 3.6 s |
+
+The vectors from the cache are identical to those of the existing index. The cache file takes
+3.6 MB for these two configurations.

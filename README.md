@@ -10,9 +10,10 @@ runner, cost/latency tracing, caching and a CI regression gate.
 Everything runs locally and offline at zero cost: local embeddings and a local LLM served by
 Ollama (see [ADR-001](docs/decisions/001-local-llm-via-ollama.md)).
 
-> **Status:** stage 4 of 7 done. Retrieval and generation are measured on a reviewed 60-question
+> **Status:** stage 5 of 7 done. Retrieval and generation are measured on a reviewed 60-question
 > test set (results below), and `ask` answers with sources. The LLM judge failed its check against
-> manual labels, so answer quality is reported from the labels, not from the judge.
+> manual labels, so answer quality is reported from the labels, not from the judge. Requests are
+> traced, and repeated work is cached.
 
 ## Usage
 
@@ -25,7 +26,9 @@ uv run rag-eval-lab ingest --strategy fixed --max-tokens 256 --overlap 32
 The first run downloads the pinned docs snapshot (about 4 MB, via git) and the embedding model
 (about 135 MB, SHA-256 verified) into `data/`. Each configuration gets its own index in
 `data/index/<strategy>-<size>[-<overlap>]/`. Re-running is incremental: only pages whose cleaned
-text changed are re-chunked and re-embedded.
+text changed are re-chunked and re-embedded. Embeddings are also cached by content, so another
+configuration does not embed the same chunk again
+([ADR-024](docs/decisions/024-embedding-cache.md)).
 
 Ask a question. Answers come from a local model served by Ollama in Docker, bound to `127.0.0.1`
 ([compose.yaml](compose.yaml); it expects an NVIDIA GPU). The image is about 3.5 GB and the model
@@ -40,6 +43,16 @@ uv run rag-eval-lab ask "How do I return a 404 error to the client?"
 The answer cites numbered excerpts and lists their pages; if the docs do not cover the question,
 it says so ([ADR-015](docs/decisions/015-answer-and-citation-format.md)). Expect about a minute
 per answer on a 4 GB GPU.
+
+An identical request is answered from a local cache; `--no-cache` asks the model again
+([ADR-023](docs/decisions/023-answer-cache.md)). Every request is traced to
+`data/traces/ask.jsonl`, which stays on your machine: it holds the questions as typed. Summarise
+latency, tokens, estimated cost and cache hit rate with:
+
+```bash
+uv run rag-eval-lab report
+uv run rag-eval-lab report --traces results/stage5_latency/traces.jsonl   # the run reported below
+```
 
 Evaluate one retriever (`bm25`, `dense` or `hybrid`, optionally with `--rerank`) on a golden
 set, or a whole experiment grid from a YAML file:
@@ -150,8 +163,38 @@ What this shows:
 - A citation is not a proof. Every answer cites something, yet 6 of 30 contain a claim that the
   cited text does not support.
 
+## Results: latency, cost and caches (stage 5)
+
+20 questions of golden v1, each asked twice, the first time with an empty answer cache
+(`scripts/trace_workload.py`, GTX 1650 Ti with 4 GB):
+
+| | p50 | p95 |
+|---|---|---|
+| sent to the model (n=22), total | 76.6 s | 234 s |
+| retrieval, of which nearly all is the reranker on the CPU | 2.2 s | 2.7 s |
+| generation | 74.5 s | 232 s |
+| from the cache (n=18), total | 1.8 s | 2.9 s |
+| reply tokens, reasoning included | 1622 | 4096 |
+
+- **The model is the bottleneck:** 97% of the time. Answers are at most four sentences, so most of
+  the 1622 tokens are reasoning that the user never sees.
+- **The slowest requests are the failed ones.** 3 of the 22 hit the reply limit of 4096 tokens
+  after about four minutes. They are not cached. One of the two questions concerned failed again
+  when it was repeated, the other was answered.
+- **Estimated cost: $0.55 per 1000 requests without the cache**, 84% of it for reply tokens. This
+  is what the tokens would cost at the list price of a larger hosted Granite model
+  ([ADR-022](docs/decisions/022-cost-estimate.md)); running locally costs nothing.
+- **Embedding cache:** building the `heading-510` index after `heading-384` took 77% of its
+  vectors from the cache: 49 s, against 157 s for the first index. Over all five indexes of
+  stage 3, 29% of the chunks repeat.
+
 ## Limitations
 
+- **Latency is from one laptop.** 22 model requests are few for a p95; here it is set by the
+  unfinished replies. Speed also varies between runs: the median was 59 s in stage 4, on all 60
+  questions and with the same model and settings.
+- **The cache hit rate is not a finding.** The 45% in the stage 5 report follows from asking every
+  question twice. Real users rarely type a question in exactly the same way.
 - **Answer quality rests on 30 labels.** The interval for correct answers is 0.53 to 0.87. The
   share is among written answers only; refused and unfinished questions are not in it.
 - **No automatic measure of correctness.** After a change of the model or the prompt, answers have
@@ -203,7 +246,8 @@ Architecture decision records live in [docs/decisions](docs/decisions/).
 
 - Code: MIT, see [LICENSE](LICENSE).
 - Corpus: the FastAPI documentation, MIT License, Copyright (c) 2018 Sebastián Ramírez. It is
-  downloaded at commit `37949d8` (tag `0.168.1`) and not redistributed in this repository.
+  downloaded at commit `37949d8` (tag `0.168.1`). This repository holds only the excerpts quoted
+  in the golden sets and in `results/`.
 - Embedding model: [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5),
   MIT License, downloaded at a pinned revision.
 - Generator and judge: `granite4.2:3b` and `qwen3:4b` from the Ollama library, both Apache-2.0.
