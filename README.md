@@ -34,31 +34,29 @@ All tables and how to read them: [docs/results.md](docs/results.md).
 
 ## How it works
 
+Answering a question:
+
 ```mermaid
-flowchart TB
-    subgraph answering [Answering a question]
-        docs[FastAPI docs<br/>pinned commit] --> chunks[Chunking<br/>by headings, 384 tokens]
-        chunks --> index[(Index<br/>vectors and text)]
-        question([Question<br/>CLI or POST /ask]) --> search[BM25 + dense search<br/>fused by rank]
-        index --> search
-        search --> rerank[Cross-encoder<br/>reranker]
-        rerank -->|top 5 chunks| cache{Answer<br/>cache}
-        cache -->|miss| llm[granite4.2:3b<br/>in Ollama]
-        cache -->|hit| answer([Answer with sources<br/>or a refusal])
-        llm --> answer
-        answer --> traces[(Traces)] --> report[report:<br/>latency, cost, hit rate]
-    end
-    subgraph evaluation [Evaluation]
-        golden[Golden set<br/>60 questions] --> metrics[Retrieval metrics<br/>with intervals]
-        metrics --> gate[CI gate]
-        golden --> checks[Answer checks<br/>without an LLM]
-        labels[30 blind<br/>manual labels] --> agreement[Agreement:<br/>accuracy, kappa]
-        judge[LLM judge<br/>qwen3:4b] --> agreement
-    end
-    rerank -.-> metrics
-    answer -.-> checks
-    answer -.-> labels
-    answer -.-> judge
+flowchart LR
+    docs[FastAPI docs] --> index[(Index)]
+    index --> search[BM25 + dense<br/>search, then<br/>reranker]
+    question([Question]) --> search
+    search -->|5 chunks| cache{Cache}
+    cache -->|miss| llm[Local LLM]
+    llm --> answer([Answer with<br/>sources])
+    cache -->|hit| answer
+    answer --> traces[(Traces)]
+```
+
+Measuring it:
+
+```mermaid
+flowchart LR
+    golden[Golden set<br/>60 questions] --> search[Search metrics<br/>with intervals] --> gate[CI gate]
+    golden --> answers[Saved answers] --> checks[Checks without<br/>an LLM]
+    answers --> labels[30 blind<br/>manual labels] --> agreement[Agreement:<br/>accuracy, kappa]
+    answers --> judge[LLM judge] --> agreement
+    traces[(Traces)] --> report[Latency, cost,<br/>cache hit rate]
 ```
 
 ## Quick start
