@@ -34,7 +34,7 @@ All tables and how to read them: [docs/results.md](docs/results.md).
 
 ## How it works
 
-Answering a question:
+Answering a question; every request is traced:
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,6 @@ flowchart LR
     cache -->|miss| llm[Local LLM]
     llm --> answer([Answer with<br/>sources])
     cache -->|hit| answer
-    answer --> traces[(Traces)]
 ```
 
 Measuring it:
