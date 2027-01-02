@@ -55,3 +55,13 @@ and only `.env.example` is committed; antivirus stays on with no exclusions for 
 - If GPU passthrough to Docker does not work, the fallback (CPU in Docker, or native Ollama) is a
   new decision recorded as a superseding ADR.
 - `pip-audit` only knows published vulnerabilities; it is a tripwire, not a guarantee.
+
+## Update 2027-01-02: telemetry of ONNX Runtime
+
+The log of the API container showed that the official Linux build of ONNX Runtime 1.32 sends usage
+events to Microsoft by default (its `Privacy.md` says so). Every run on Linux before this date,
+CI included, had it switched on. The Windows wheel contains no uploader; it passes its events to
+Windows.
+
+`onnx_session.py` is now the only place that imports the library, and it switches both off. New
+rule: when a dependency is added or updated, check whether it sends telemetry.
